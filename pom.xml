@@ -18,6 +18,7 @@
 		<module>Discovery-Service/Discovery-Service</module>
 		<module>Customer-Service/Customer-Service</module>
 		<module>EBank-Service/EBank-Service</module>
+		<module>Credit-Service/Credit-Service</module>
 		<module>Gateway-Service/Gateway-Service</module>
 		<module>AI-Agent-Service/AI-Agent-Service</module>
 		<module>Discord-Bot-Service/Discord-Bot-Service</module>
