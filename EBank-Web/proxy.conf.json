@@ -1,0 +1,14 @@
+{
+  "/api": {
+    "target": "http://localhost:8888",
+    "changeOrigin": true
+  },
+  "/realms": {
+    "target": "http://localhost:8180",
+    "changeOrigin": true
+  },
+  "/resources": {
+    "target": "http://localhost:8180",
+    "changeOrigin": true
+  }
+}

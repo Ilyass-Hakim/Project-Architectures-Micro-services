@@ -10,6 +10,14 @@ spring:
     gateway:
       server:
         webflux:
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4300}
+                allowed-methods: "*"
+                allowed-headers: "*"
+                max-age: 3600
           routes:
             - id: customer-service
               uri: ${CUSTOMER_SERVICE_URI:lb://customer-service}
