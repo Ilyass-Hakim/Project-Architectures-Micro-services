@@ -5,6 +5,7 @@ import java.util.List;
 import org.emsi.Customer_Service.dto.CustomerRequestDTO;
 import org.emsi.Customer_Service.dto.CustomerResponseDTO;
 import org.emsi.Customer_Service.entities.Customer;
+import org.emsi.Customer_Service.exceptions.CustomerEmailNotFoundException;
 import org.emsi.Customer_Service.exceptions.CustomerNotFoundException;
 import org.emsi.Customer_Service.exceptions.EmailAlreadyUsedException;
 import org.emsi.Customer_Service.mappers.CustomerMapper;
@@ -38,6 +39,14 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional(readOnly = true)
+    public CustomerResponseDTO findByEmail(String email) {
+        return customerRepository.findByEmail(email.trim().toLowerCase())
+                .map(customerMapper::toResponse)
+                .orElseThrow(() -> new CustomerEmailNotFoundException(email));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<CustomerResponseDTO> searchByName(String keyword) {
         return customerRepository.findByNameContainsIgnoreCase(keyword).stream()
                 .map(customerMapper::toResponse).toList();
@@ -67,7 +76,6 @@ public class CustomerServiceImpl implements CustomerService {
         return customerRepository.findById(id).orElseThrow(() -> new CustomerNotFoundException(id));
     }
 
-    // L'email est unique : on renvoie une erreur claire (409) plutôt qu'une erreur SQL
     private void ensureEmailFree(String email, Long currentId) {
         customerRepository.findByEmail(email.trim().toLowerCase())
                 .filter(existing -> !existing.getId().equals(currentId))

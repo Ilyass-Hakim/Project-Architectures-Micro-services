@@ -9,9 +9,11 @@ import org.emsi.Credit_Service.dto.CreditStatsDTO;
 import org.emsi.Credit_Service.dto.DecisionDTO;
 import org.emsi.Credit_Service.enums.Channel;
 import org.emsi.Credit_Service.enums.CreditStatus;
+import org.emsi.Credit_Service.security.CustomerIdentityService;
 import org.emsi.Credit_Service.service.CreditRequestService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,15 +30,23 @@ import jakarta.validation.Valid;
 public class CreditRequestRestController {
 
     private final CreditRequestService creditRequestService;
+    private final CustomerIdentityService identityService;
 
-    public CreditRequestRestController(CreditRequestService creditRequestService) {
+    public CreditRequestRestController(CreditRequestService creditRequestService,
+                                       CustomerIdentityService identityService) {
         this.creditRequestService = creditRequestService;
+        this.identityService = identityService;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreditResponseDTO submit(@Valid @RequestBody CreditRequestDTO request) {
-        return creditRequestService.submit(request, Channel.WEB);
+    public CreditResponseDTO submit(@Valid @RequestBody CreditRequestDTO request, JwtAuthenticationToken auth) {
+        return creditRequestService.submit(identityService.customerId(auth.getToken()), request, Channel.WEB);
+    }
+
+    @GetMapping("/me")
+    public List<CreditResponseDTO> myRequests(JwtAuthenticationToken auth) {
+        return creditRequestService.findByCustomer(identityService.customerId(auth.getToken()));
     }
 
     @GetMapping
@@ -60,8 +70,11 @@ public class CreditRequestRestController {
     }
 
     @GetMapping("/{reference}")
-    public CreditResponseDTO findByReference(@PathVariable String reference) {
-        return creditRequestService.findByReference(reference);
+    public CreditResponseDTO findByReference(@PathVariable String reference, JwtAuthenticationToken auth) {
+        boolean advisor = auth.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADVISOR".equals(authority.getAuthority()));
+        if (advisor) return creditRequestService.findByReference(reference);
+        return creditRequestService.findByReferenceForCustomer(reference, identityService.customerId(auth.getToken()));
     }
 
     @PostMapping("/{reference}/decision")

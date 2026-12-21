@@ -39,7 +39,11 @@ public class CustomerRestController {
         return customerService.findById(id);
     }
 
-    // ex : GET /api/customers/search?keyword=ima
+    @GetMapping("/by-email")
+    public CustomerResponseDTO findByEmail(@RequestParam String email) {
+        return customerService.findByEmail(email);
+    }
+
     @GetMapping("/search")
     public List<CustomerResponseDTO> search(@RequestParam(defaultValue = "") String keyword) {
         return customerService.searchByName(keyword);

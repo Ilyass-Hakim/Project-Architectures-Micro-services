@@ -19,9 +19,6 @@ import lombok.NoArgsConstructor;
 public class CreditRequestDTO {
 
     @NotNull
-    private Long customerId;
-
-    @NotNull
     @DecimalMin("1000")
     @DecimalMax("5000000")
     private BigDecimal amount;

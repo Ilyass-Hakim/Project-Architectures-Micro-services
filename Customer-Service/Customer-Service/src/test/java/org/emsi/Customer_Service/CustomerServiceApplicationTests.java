@@ -13,7 +13,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-// Les tests tournent sans Eureka
 @SpringBootTest(properties = "DISCOVERY_ENABLED=false")
 @AutoConfigureMockMvc
 class CustomerServiceApplicationTests {
@@ -55,6 +54,16 @@ class CustomerServiceApplicationTests {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"name\":\"\",\"email\":\"not-an-email\"}"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void findsCustomerByEmail() throws Exception {
+		mockMvc.perform(get("/api/customers/by-email").param("email", "Imane@Gmail.com"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("Imane"));
+
+		mockMvc.perform(get("/api/customers/by-email").param("email", "nobody@gmail.com"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

@@ -1,10 +1,12 @@
 package org.emsi.Credit_Service.web;
 
+import org.emsi.Credit_Service.exceptions.CreditAccessDeniedException;
 import org.emsi.Credit_Service.exceptions.CreditAlreadyDecidedException;
 import org.emsi.Credit_Service.exceptions.CreditRequestNotFoundException;
 import org.emsi.Credit_Service.exceptions.CustomerNotFoundException;
 import org.emsi.Credit_Service.exceptions.CustomerServiceUnavailableException;
 import org.emsi.Credit_Service.exceptions.InvalidDecisionException;
+import org.emsi.Credit_Service.exceptions.NoLinkedCustomerException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -31,5 +33,10 @@ public class RestExceptionHandler {
     @ExceptionHandler(CustomerServiceUnavailableException.class)
     public ProblemDetail handleCustomerServiceDown(CustomerServiceUnavailableException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler({NoLinkedCustomerException.class, CreditAccessDeniedException.class})
+    public ProblemDetail handleForbidden(RuntimeException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 }

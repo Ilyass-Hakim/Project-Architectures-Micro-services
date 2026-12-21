@@ -17,6 +17,7 @@ import org.emsi.Credit_Service.dto.DecisionDTO;
 import org.emsi.Credit_Service.entities.CreditRequest;
 import org.emsi.Credit_Service.enums.Channel;
 import org.emsi.Credit_Service.enums.CreditStatus;
+import org.emsi.Credit_Service.exceptions.CreditAccessDeniedException;
 import org.emsi.Credit_Service.exceptions.CreditAlreadyDecidedException;
 import org.emsi.Credit_Service.exceptions.CreditRequestNotFoundException;
 import org.emsi.Credit_Service.exceptions.CustomerNotFoundException;
@@ -49,11 +50,11 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     }
 
     @Override
-    public CreditResponseDTO submit(CreditRequestDTO request, Channel channel) {
-        requireCustomer(request.getCustomerId());
+    public CreditResponseDTO submit(Long customerId, CreditRequestDTO request, Channel channel) {
+        requireCustomer(customerId);
         CreditRequest credit = CreditRequest.builder()
                 .reference(newReference())
-                .customerId(request.getCustomerId())
+                .customerId(customerId)
                 .amount(request.getAmount())
                 .durationMonths(request.getDurationMonths())
                 .channel(channel)
@@ -66,6 +67,14 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     @Transactional(readOnly = true)
     public CreditResponseDTO findByReference(String reference) {
         return mapper.toResponse(getCredit(reference));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditResponseDTO findByReferenceForCustomer(String reference, Long customerId) {
+        CreditRequest credit = getCredit(reference);
+        if (!credit.getCustomerId().equals(customerId)) throw new CreditAccessDeniedException(reference);
+        return mapper.toResponse(credit);
     }
 
     @Override

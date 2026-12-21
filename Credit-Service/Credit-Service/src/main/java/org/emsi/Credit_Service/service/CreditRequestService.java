@@ -11,8 +11,9 @@ import org.emsi.Credit_Service.enums.Channel;
 import org.emsi.Credit_Service.enums.CreditStatus;
 
 public interface CreditRequestService {
-    CreditResponseDTO submit(CreditRequestDTO request, Channel channel);
+    CreditResponseDTO submit(Long customerId, CreditRequestDTO request, Channel channel);
     CreditResponseDTO findByReference(String reference);
+    CreditResponseDTO findByReferenceForCustomer(String reference, Long customerId);
     List<CreditResponseDTO> findByCustomer(Long customerId);
     List<CreditResponseDTO> search(CreditStatus status, LocalDate from, LocalDate to);
     CreditResponseDTO decide(String reference, DecisionDTO decision);
