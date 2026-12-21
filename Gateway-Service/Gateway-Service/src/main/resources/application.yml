@@ -23,6 +23,10 @@ spring:
               uri: ${CREDIT_SERVICE_URI:lb://credit-service}
               predicates:
                 - Path=/api/credits/**
+            - id: analytics-service
+              uri: ${ANALYTICS_SERVICE_URI:lb://analytics-service}
+              predicates:
+                - Path=/api/analytics/**
             - id: ai-agent-service
               uri: ${AI_AGENT_SERVICE_URI:lb://ai-agent-service}
               predicates:

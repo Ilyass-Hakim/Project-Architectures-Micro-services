@@ -3,7 +3,7 @@ rem Lance les tests Maven de tous les micro-services et ecrit le resultat dans t
 cd /d "%~dp0"
 set "LOG=%~dp0test-results.log"
 echo Tests started %date% %time% > "%LOG%"
-for %%s in (Discovery-Service Customer-Service EBank-Service Credit-Service Gateway-Service AI-Agent-Service Discord-Bot-Service) do (
+for %%s in (Discovery-Service Customer-Service EBank-Service Credit-Service Analytics-Service Gateway-Service AI-Agent-Service Discord-Bot-Service) do (
   echo ===== %%s ===== >> "%LOG%"
   pushd "%%s\%%s"
   call mvnw.cmd -B test >> "%LOG%" 2>&1
