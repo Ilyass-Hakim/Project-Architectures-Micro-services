@@ -15,6 +15,7 @@
 	<name>Project Architectures Micro-services</name>
 
 	<modules>
+		<module>Config-Service/Config-Service</module>
 		<module>Discovery-Service/Discovery-Service</module>
 		<module>Customer-Service/Customer-Service</module>
 		<module>EBank-Service/EBank-Service</module>

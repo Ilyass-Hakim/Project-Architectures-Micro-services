@@ -47,6 +47,7 @@ flowchart LR
     keycloak["Keycloak :8180<br/>realm ebank<br/>rôles CLIENT / ADVISOR / AGENT"]
     gateway["Gateway-Service :8888"]
     eureka["Discovery-Service (Eureka) :8761"]
+    config["Config-Service :9999<br/>configuration centralisée"]
 
     customer["Customer-Service :8081"]
     ebank["EBank-Service :8082"]
@@ -88,6 +89,13 @@ flowchart LR
     analytics -.-> eureka
     gateway -.-> eureka
     agent -.-> eureka
+
+    config -. "configuration au démarrage" .-> customer
+    config -.-> ebank
+    config -.-> credit
+    config -.-> analytics
+    config -.-> gateway
+    config -.-> agent
 ```
 
 **Les deux parcours de dépôt d'une demande de crédit :**
@@ -101,10 +109,13 @@ flowchart LR
 - Credit-Service et Analytics-Service valident les jetons (OAuth 2.0, Spring Security) et appliquent les droits côté serveur.
 - L'agent IA obtient son propre jeton (client credentials, rôle `AGENT`) pour appeler le serveur MCP de Credit-Service.
 
+**Rôle de Config-Service :** au démarrage, chaque micro-service récupère sa configuration auprès de Config-Service (Spring Cloud Config Server) : une configuration commune (Eureka, Kafka, Keycloak) et une configuration propre au service. L'import est déclaré `optional`, donc un service démarre quand même avec sa configuration locale si Config-Service n'est pas lancé.
+
 ## Services
 
 | Service | Port | Rôle |
 |---|---|---|
+| `Config-Service` | 9999 | Configuration centralisée (Spring Cloud Config Server, dépôt `config-repo`) |
 | `Discovery-Service` | 8761 | Annuaire Eureka |
 | `Gateway-Service` | 8888 | Point d'entrée unique (Spring Cloud Gateway), CORS |
 | `Customer-Service` | 8081 | Clients (JPA + H2), API REST, Swagger, serveur MCP |
@@ -125,7 +136,7 @@ flowchart LR
 | ![Java](https://img.shields.io/badge/-Java_21-ED8B00?logo=openjdk&logoColor=white) | Java 21 | Langage des micro-services |
 | ![Maven](https://img.shields.io/badge/-Maven-C71A36?logo=apachemaven&logoColor=white) | Maven | Build, POM racine multi-modules |
 | ![Spring Boot](https://img.shields.io/badge/-Spring_Boot_4.1.1-6DB33F?logo=springboot&logoColor=white) | Spring Boot | Base de tous les services (Web MVC, Data JPA, Data REST, validation) |
-| ![Spring Cloud](https://img.shields.io/badge/-Spring_Cloud_2025.1.3-6DB33F?logo=spring&logoColor=white) | Spring Cloud | Eureka, Gateway, OpenFeign, Circuit Breaker Resilience4J |
+| ![Spring Cloud](https://img.shields.io/badge/-Spring_Cloud_2025.1.3-6DB33F?logo=spring&logoColor=white) | Spring Cloud | Config Server, Eureka, Gateway, OpenFeign, Circuit Breaker Resilience4J |
 | ![Spring Security](https://img.shields.io/badge/-Spring_Security-6DB33F?logo=springsecurity&logoColor=white) | Spring Security | APIs protégées par OAuth 2.0 (resource server JWT) |
 | ![Spring AI](https://img.shields.io/badge/-Spring_AI_2.0.2-6DB33F?logo=spring&logoColor=white) | Spring AI | Agent IA, serveurs et clients MCP, mémoire de conversation |
 | ![H2](https://img.shields.io/badge/-H2_Database-004088) | H2 | Base de données en mémoire de chaque service |
@@ -219,6 +230,16 @@ Les tests `CustomerMcpServerTests`, `EBankMcpServerTests` et `CreditMcpServerTes
 
 ## Partie 3 : E-Bank — Suite
 
+### Config-Service (configuration centralisée)
+
+- Spring Cloud Config Server sur le port 9999, en mode `native` : les fichiers de configuration sont dans `Config-Service/Config-Service/src/main/resources/config-repo/`. On peut pointer vers un autre dossier avec la variable `CONFIG_REPO_LOCATION`.
+- `config-repo/application.properties` contient la configuration commune à tous les services : Eureka, Kafka, Keycloak, Actuator.
+- `config-repo/<nom-du-service>.properties` contient la configuration propre à un service : `credit-service.properties`, `analytics-service.properties`, `ebank-service.properties`, `ai-agent-service.properties`.
+- Customer, EBank, Credit, Analytics, Gateway et AI-Agent déclarent `spring.config.import=optional:configserver:${CONFIG_SERVER_URL:http://localhost:9999}`.
+- Vérification :
+  - http://localhost:9999/credit-service/default affiche la configuration servie à Credit-Service ;
+  - http://localhost:8083/actuator/health affiche `clientConfigServer: UP` avec les sources `configserver:...`.
+
 ### Credit-Service
 
 - Une demande a une référence (`CR-20261222-6T67HM`), un montant (1 000 à 5 000 000 MAD), une durée (6 à 360 mois), un canal (`WEB` ou `TELEGRAM`) et un statut (`PENDING`, `ACCEPTED`, `REJECTED`).
@@ -304,6 +325,7 @@ SPRING_AI_OPENAI_CHAT_OPTIONS_REPLAYREASONINGCONTENT=false
 
 ### 3. Micro-services (ordre de démarrage)
 
+1. `ConfigServiceApplication` (9999)
 1. `DiscoveryServiceApplication` (8761)
 2. `CustomerServiceApplication` (8081)
 3. `EBankServiceApplication` (8082)
@@ -356,7 +378,7 @@ Clients techniques : `ebank-angular` (Angular), `ebank-cli` (Postman, mot de pas
 
 ## Tests
 
-- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (61 tests).
+- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (63 tests).
 - Les tests MCP (`CustomerMcpServerTests`, `EBankMcpServerTests`, `CreditMcpServerTests`) démarrent le service et l'interrogent avec un vrai client MCP.
 - Collection Postman : `postman/EBank-Microservices.postman_collection.json`.
 
