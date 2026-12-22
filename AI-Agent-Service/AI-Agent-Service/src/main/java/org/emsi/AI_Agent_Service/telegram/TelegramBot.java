@@ -165,7 +165,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer, Dispo
             return link(chatId, command);
         }
         try {
-            return agent.chatFromTelegram(chatId, text);
+            return plainText(agent.chatFromTelegram(chatId, text));
         }
         catch (RuntimeException e) {
             log.error("Agent error for Telegram chat {}", chatId, e);
@@ -267,6 +267,10 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer, Dispo
         catch (TelegramApiException e) {
             log.debug("Could not remove buttons in Telegram chat {}", chatId, e);
         }
+    }
+
+    static String plainText(String text) {
+        return text == null ? null : text.replace("**", "").replace("__", "");
     }
 
     static List<String> split(String text) {

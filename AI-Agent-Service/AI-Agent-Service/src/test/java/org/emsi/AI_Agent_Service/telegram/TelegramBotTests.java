@@ -46,6 +46,13 @@ class TelegramBotTests {
     }
 
     @Test
+    void markdownEmphasisIsRemovedForTelegram() {
+        when(agent.chatFromTelegram("42", "Mes demandes ?")).thenReturn("Statut : **Acceptée**");
+
+        assertThat(bot.reply("42", "Mes demandes ?")).isEqualTo("Statut : Acceptée");
+    }
+
+    @Test
     void agentErrorGivesAFriendlyMessage() {
         when(agent.chatFromTelegram(anyString(), anyString())).thenThrow(new RuntimeException("OpenAI unavailable"));
 
