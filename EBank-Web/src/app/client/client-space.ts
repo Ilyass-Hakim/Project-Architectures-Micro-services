@@ -3,10 +3,11 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { CreditService } from '../core/credit.service';
 import { CreditRequest } from '../core/models';
 import { errorMessage, statusLabel } from '../core/format';
+import { TelegramLink } from './telegram-link';
 
 @Component({
   selector: 'app-client-space',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, TelegramLink],
   template: `
     <section class="card">
       <h2>Nouvelle demande de crédit</h2>
@@ -37,6 +38,8 @@ import { errorMessage, statusLabel } from '../core/format';
         <p class="success">Demande enregistrée. Référence : <strong>{{ credit.reference }}</strong></p>
       }
     </section>
+
+    <app-telegram-link />
 
     <section class="card">
       <div class="card-head">

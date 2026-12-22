@@ -187,6 +187,23 @@ class CreditServiceApplicationTests {
 				.andExpect(jsonPath("$.averageDecisionDelaySeconds").doesNotExist());
 	}
 
+	@Test
+	void clientGeneratesLinkCodeAndSeesItsTelegramLinkStatus() throws Exception {
+		mockMvc.perform(get("/api/credits/telegram/link").with(client("imane@gmail.com")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.linked").value(false));
+
+		mockMvc.perform(post("/api/credits/telegram/link-code").with(client("imane@gmail.com")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.code", matchesPattern("[A-Z2-9]{6}")))
+				.andExpect(jsonPath("$.expiresAt").exists());
+
+		mockMvc.perform(post("/api/credits/telegram/link-code").with(advisor()))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(post("/api/credits/telegram/link-code"))
+				.andExpect(status().isUnauthorized());
+	}
+
 	private static JwtRequestPostProcessor client(String email) {
 		return jwt().jwt(token -> token.claim("email", email).claim("preferred_username", email))
 				.authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));

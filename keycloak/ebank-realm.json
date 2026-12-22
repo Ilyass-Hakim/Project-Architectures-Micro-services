@@ -6,7 +6,8 @@
   "roles": {
     "realm": [
       { "name": "CLIENT", "description": "Bank customer" },
-      { "name": "ADVISOR", "description": "Bank advisor" }
+      { "name": "ADVISOR", "description": "Bank advisor" },
+      { "name": "AGENT", "description": "AI agent calling the credit MCP server" }
     ]
   },
   "clients": [
@@ -34,9 +35,27 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "webOrigins": ["*"]
+    },
+    {
+      "clientId": "ebank-agent",
+      "name": "E-Bank AI agent",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ebank-agent-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
+    {
+      "username": "service-account-ebank-agent",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-agent",
+      "realmRoles": ["AGENT"]
+    },
     {
       "username": "mohamed",
       "email": "mohamed@gmail.com",

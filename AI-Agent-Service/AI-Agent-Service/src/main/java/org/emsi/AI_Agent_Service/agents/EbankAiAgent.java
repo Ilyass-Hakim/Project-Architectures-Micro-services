@@ -1,16 +1,14 @@
 package org.emsi.AI_Agent_Service.agents;
 
+import java.util.Map;
+
+import org.emsi.AI_Agent_Service.credit.CreditTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 
-/**
- * L'agent IA de la banque.
- * - tools : les outils MCP de Customer-Service et EBank-Service (fournis par le MCP Client)
- * - chatMemory : la mémoire de conversation (Spring Boot 4 : on passe un CONVERSATION_ID)
- */
 @Service
 public class EbankAiAgent {
 
@@ -18,20 +16,29 @@ public class EbankAiAgent {
 
     private static final String SYSTEM_PROMPT = """
             Tu es l'assistant virtuel de la banque EBank.
-            Tu aides les conseillers à consulter les clients et leurs comptes bancaires.
+            Tu aides à consulter les clients et leurs comptes bancaires.
             Utilise toujours les outils à ta disposition pour obtenir des données réelles :
-            n'invente jamais un client, un compte ou un solde.
+            n'invente jamais un client, un compte, un solde ou une demande de crédit.
             Si un outil renvoie une erreur ou "Not available", explique-le simplement.
             Avant de créer un client ou un compte, vérifie que tu as toutes les informations nécessaires.
-            Réponds dans la langue de l'utilisateur, de façon claire et concise.
+
+            Demandes de crédit (client connecté via Telegram) :
+            - Recueille le montant en MAD et la durée en mois ; demande ce qui manque, sans rien supposer.
+            - Quand les deux sont connus, appelle prepareCreditRequest. Tu ne peux pas déposer la demande toi-même :
+              le client reçoit un récapitulatif avec les boutons Confirmer et Annuler, et seule sa confirmation crée la demande.
+            - Pour le suivi, utilise getMyCreditRequests ou getCreditRequestStatus.
+
+            Réponds dans la langue de l'utilisateur, de façon claire et concise, en texte simple sans Markdown.
             """;
 
     private final ChatClient chatClient;
 
-    public EbankAiAgent(ChatClient.Builder chatClient, ToolCallbackProvider tools, ChatMemory chatMemory) {
+    public EbankAiAgent(ChatClient.Builder chatClient, ToolCallbackProvider tools, CreditTools creditTools,
+                        ChatMemory chatMemory) {
         this.chatClient = chatClient
                 .defaultSystem(SYSTEM_PROMPT)
-                .defaultTools(tools)
+                .defaultToolCallbacks(tools)
+                .defaultTools(creditTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }
@@ -40,13 +47,16 @@ public class EbankAiAgent {
         return chat(DEFAULT_CONVERSATION_ID, query);
     }
 
-    /**
-     * @param conversationId identifiant de la conversation : chaque conversation a sa propre mémoire
-     *                       (plus tard : un id par utilisateur Telegram / Discord)
-     */
     public String chat(String conversationId, String query) {
         return chatClient.prompt(query)
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .call().content();
+    }
+
+    public String chatFromTelegram(String chatId, String query) {
+        return chatClient.prompt(query)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "telegram-" + chatId))
+                .toolContext(Map.of(CreditTools.CHAT_ID, chatId))
                 .call().content();
     }
 }

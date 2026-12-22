@@ -22,6 +22,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("AGENT")
+                        .requestMatchers("/api/credits/telegram/**").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.POST, "/api/credits").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET, "/api/credits/me").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET, "/api/credits", "/api/credits/stats",

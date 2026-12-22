@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { config } from './config';
-import { CreditRequest, CreditStats, CreditStatus } from './models';
+import { CreditRequest, CreditStats, CreditStatus, TelegramLinkCode, TelegramLinkStatus } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class CreditService {
@@ -22,6 +22,18 @@ export class CreditService {
 
   stats(from: string, to: string) {
     return this.http.get<CreditStats>(`${this.url}/stats`, { params: period(from, to) });
+  }
+
+  telegramLink() {
+    return this.http.get<TelegramLinkStatus>(`${this.url}/telegram/link`);
+  }
+
+  telegramLinkCode() {
+    return this.http.post<TelegramLinkCode>(`${this.url}/telegram/link-code`, {});
+  }
+
+  telegramUnlink() {
+    return this.http.delete<void>(`${this.url}/telegram/link`);
   }
 
   decide(reference: string, decision: 'ACCEPTED' | 'REJECTED', reason: string) {

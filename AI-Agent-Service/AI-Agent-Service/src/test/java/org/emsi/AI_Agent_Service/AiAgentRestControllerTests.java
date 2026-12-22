@@ -13,9 +13,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Teste le client REST du chatbot (l'agent est simulé : pas d'appel à OpenAI).
- */
 @WebMvcTest(controllers = AiAgentRestController.class,
 		properties = { "DISCOVERY_ENABLED=false", "spring.ai.openai.api-key=test-key" })
 class AiAgentRestControllerTests {
