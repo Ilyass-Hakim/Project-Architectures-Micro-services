@@ -12,9 +12,6 @@ import org.emsi.Discord_Bot_Service.agent.AiAgentClient;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Tests du bot Discord sans Discord ni agent : le client de l'agent est simulé.
- */
 class DiscordBotTests {
 
     private final AiAgentClient agentClient = mock(AiAgentClient.class);

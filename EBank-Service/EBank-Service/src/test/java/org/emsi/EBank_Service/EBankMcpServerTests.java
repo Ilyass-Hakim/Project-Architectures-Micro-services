@@ -21,13 +21,8 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 
-/**
- * Teste le serveur MCP d'EBank avec un vrai MCP Client (SDK Java MCP).
- * Customer-Service est remplacé par un mock du client Feign.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "DISCOVERY_ENABLED=false",
-        // base H2 dédiée : ce contexte ne partage pas ses données avec les autres classes de test
         "spring.datasource.url=jdbc:h2:mem:ebank-mcp-test" })
 class EBankMcpServerTests {
 

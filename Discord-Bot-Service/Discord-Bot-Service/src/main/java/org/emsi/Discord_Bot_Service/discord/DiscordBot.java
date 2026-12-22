@@ -24,14 +24,6 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 
-/**
- * Bot Discord du chatbot EBank.
- * Il répond aux messages privés, et dans les salons quand on le mentionne (@bot question).
- * Chaque utilisateur Discord a sa propre mémoire : conversationId = "discord-" + userId.
- *
- * Le bot ne démarre que si la variable d'environnement DISCORD_BOT_TOKEN est définie,
- * lue par Spring comme la propriété discord.bot.token.
- */
 @Component
 @ConditionalOnProperty(prefix = "discord.bot", name = "token")
 public class DiscordBot extends ListenerAdapter implements DisposableBean {
@@ -48,7 +40,6 @@ public class DiscordBot extends ListenerAdapter implements DisposableBean {
 
     private final AiAgentClient agentClient;
     private final String token;
-    // l'agent peut répondre lentement : on ne bloque pas les threads de JDA
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private JDA jda;
 
@@ -57,19 +48,15 @@ public class DiscordBot extends ListenerAdapter implements DisposableBean {
         this.token = token;
     }
 
-    /** Connecte le bot à Discord une fois l'application prête. */
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
         try {
-            // Pas besoin de l'intent privilégié MESSAGE_CONTENT : Discord donne le contenu
-            // des messages privés et des messages qui mentionnent le bot.
             jda = JDABuilder.createLight(token, EnumSet.of(GatewayIntent.GUILD_MESSAGES, GatewayIntent.DIRECT_MESSAGES))
                     .addEventListeners(this)
                     .build();
             log.info("Discord bot started");
         }
         catch (RuntimeException e) {
-            // un token invalide ne doit pas arrêter le service
             log.error("Discord bot could not start, check DISCORD_BOT_TOKEN", e);
         }
     }
@@ -77,7 +64,7 @@ public class DiscordBot extends ListenerAdapter implements DisposableBean {
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) {
-            return; // jamais de réponse aux bots (ni à lui-même)
+            return;
         }
         boolean privateMessage = !event.isFromGuild();
         boolean mentioned = event.getMessage().getMentions()
@@ -95,7 +82,6 @@ public class DiscordBot extends ListenerAdapter implements DisposableBean {
         });
     }
 
-    /** Réponse du bot à une question. */
     String reply(String userId, String question) {
         if (question.isBlank()) {
             return HELP;
@@ -109,12 +95,10 @@ public class DiscordBot extends ListenerAdapter implements DisposableBean {
         }
     }
 
-    /** Retire les mentions (<@123...>) du message. */
     static String cleanMentions(String content) {
         return MENTION.matcher(content).replaceAll("").trim();
     }
 
-    /** Découpe une réponse trop longue en plusieurs messages Discord (2000 caractères max). */
     static List<String> split(String text) {
         if (text == null || text.isBlank()) {
             return List.of(ERROR);

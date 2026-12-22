@@ -27,8 +27,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-// Les tests tournent sans Eureka et sans Customer-Service :
-// le client Feign est remplacé par un mock (sinon POST /api/bankAccounts renverrait 503).
 @SpringBootTest(properties = "DISCOVERY_ENABLED=false")
 @AutoConfigureMockMvc
 class EBankServiceApplicationTests {

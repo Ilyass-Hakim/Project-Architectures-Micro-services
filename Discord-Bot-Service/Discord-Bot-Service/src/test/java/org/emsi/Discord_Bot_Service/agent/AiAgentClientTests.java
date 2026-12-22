@@ -13,9 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-/**
- * Vérifie l'appel REST vers l'agent avec un serveur HTTP simulé.
- */
 class AiAgentClientTests {
 
     @Test

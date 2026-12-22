@@ -10,13 +10,6 @@ import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
-/**
- * Partie 2 : expose les fonctionnalités de Customer-Service comme outils MCP.
- * Spring AI détecte les méthodes @McpTool au démarrage et les publie sur
- * http://localhost:8081/mcp (Streamable-HTTP). Un agent IA (MCP Client) peut
- * alors les découvrir et décider lui-même de les appeler.
- * Les outils réutilisent la couche service, comme le RestController.
- */
 @Component
 public class CustomerMcpTools {
 

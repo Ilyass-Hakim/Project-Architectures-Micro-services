@@ -51,7 +51,6 @@ public class BankAccount {
     @Enumerated(EnumType.STRING)
     private AccountType type;
 
-    // Customers live in Customer-Service, so only their id is stored here
     @NotNull
     private Long customerId;
 

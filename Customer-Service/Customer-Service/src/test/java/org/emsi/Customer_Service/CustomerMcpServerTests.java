@@ -15,13 +15,8 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 
-/**
- * Teste le serveur MCP avec un vrai MCP Client (SDK Java MCP), comme le fera l'agent IA :
- * connexion à /mcp, découverte des outils, puis appels.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "DISCOVERY_ENABLED=false",
-        // base H2 dédiée : ce contexte ne partage pas ses données avec les autres classes de test
         "spring.datasource.url=jdbc:h2:mem:customers-mcp-test" })
 class CustomerMcpServerTests {
 

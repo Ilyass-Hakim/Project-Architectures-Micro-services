@@ -19,13 +19,11 @@ public class RestConfig implements RepositoryRestConfigurer {
 
     @Override
     public void configureRepositoryRestConfiguration(RepositoryRestConfiguration config, CorsRegistry cors) {
-        // Expose ids so other services (e.g. Billing) can reference customers
         config.exposeIdsFor(Customer.class);
     }
 
     @Override
     public void configureValidatingRepositoryEventListener(ValidatingRepositoryEventListener listener) {
-        // Reject invalid payloads with 400 instead of failing at the persistence layer
         listener.addValidator("beforeCreate", validator);
         listener.addValidator("beforeSave", validator);
     }

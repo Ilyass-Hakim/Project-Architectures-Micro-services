@@ -18,7 +18,7 @@ import io.swagger.v3.oas.annotations.info.Info;
 @SpringBootApplication
 @OpenAPIDefinition(info = @Info(title = "EBank-Service API", version = "1.0",
 		description = "Gestion des comptes bancaires (clients récupérés via OpenFeign)"))
-@EnableFeignClients // active la détection des interfaces @FeignClient
+@EnableFeignClients
 public class EBankServiceApplication {
 
 	public static void main(String[] args) {
@@ -30,7 +30,6 @@ public class EBankServiceApplication {
 	CommandLineRunner seedBankAccounts(BankAccountRepository bankAccountRepository) {
 		return args -> {
 			if (bankAccountRepository.count() > 0) return;
-			// Customer ids 1..3 match the customers seeded by Customer-Service
 			List.of(1L, 2L, 3L).forEach(customerId -> bankAccountRepository.saveAll(List.of(
 					BankAccount.builder().balance(5000.0 * customerId).currency("MAD")
 							.type(AccountType.CURRENT_ACCOUNT).customerId(customerId).build(),

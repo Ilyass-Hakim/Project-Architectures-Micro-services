@@ -39,9 +39,6 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     @Transactional(readOnly = true)
     public List<BankAccountResponseDTO> findAll() {
-        // Un seul appel distant pour tous les clients (au lieu d'un appel par compte).
-        // Si Customer-Service est en panne, le fallback renvoie une liste vide :
-        // on affiche alors un client "Not available" au lieu de planter.
         Map<Long, Customer> customersById = customerRestClient.allCustomers().stream()
                 .collect(Collectors.toMap(Customer::getId, Function.identity()));
         return bankAccountRepository.findAll().stream()
@@ -91,7 +88,6 @@ public class BankAccountServiceImpl implements BankAccountService {
         return bankAccountRepository.findById(id).orElseThrow(() -> new BankAccountNotFoundException(id));
     }
 
-    // Appel OpenFeign (protégé par le Circuit Breaker) : null si Customer-Service répond 404
     private Customer fetchCustomer(Long customerId) {
         try {
             return customerRestClient.findCustomerById(customerId);
@@ -100,8 +96,6 @@ public class BankAccountServiceImpl implements BankAccountService {
         }
     }
 
-    // On refuse de créer un compte pour un client inexistant,
-    // ou si on ne peut pas le vérifier (Customer-Service en panne => 503)
     private Customer requireCustomer(Long customerId) {
         Customer customer = fetchCustomer(customerId);
         if (customer == null) throw new CustomerNotFoundException(customerId);

@@ -8,10 +8,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Données envoyées par le client pour créer / modifier un Customer.
- * Pas d'id ici : c'est la base qui le génère.
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

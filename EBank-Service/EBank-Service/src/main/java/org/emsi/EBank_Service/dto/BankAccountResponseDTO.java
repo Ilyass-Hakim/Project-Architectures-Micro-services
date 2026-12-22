@@ -21,6 +21,5 @@ public class BankAccountResponseDTO {
     private String currency;
     private AccountType type;
     private Long customerId;
-    // Rempli grâce à l'appel OpenFeign vers Customer-Service
     private Customer customer;
 }

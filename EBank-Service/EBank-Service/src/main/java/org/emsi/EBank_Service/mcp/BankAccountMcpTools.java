@@ -11,12 +11,6 @@ import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
-/**
- * Partie 2 : expose les fonctionnalités d'EBank-Service comme outils MCP,
- * publiés sur http://localhost:8082/mcp (Streamable-HTTP).
- * Chaque compte renvoyé contient son client, récupéré via OpenFeign
- * (et "Not available" si Customer-Service est en panne : Circuit Breaker).
- */
 @Component
 public class BankAccountMcpTools {
 

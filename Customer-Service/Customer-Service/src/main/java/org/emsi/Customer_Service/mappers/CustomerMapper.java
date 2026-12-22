@@ -5,9 +5,6 @@ import org.emsi.Customer_Service.dto.CustomerResponseDTO;
 import org.emsi.Customer_Service.entities.Customer;
 import org.springframework.stereotype.Component;
 
-/**
- * Convertit Entité <-> DTO.
- */
 @Component
 public class CustomerMapper {
 
