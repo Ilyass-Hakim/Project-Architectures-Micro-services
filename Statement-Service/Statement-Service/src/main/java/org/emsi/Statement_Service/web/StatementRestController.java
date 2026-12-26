@@ -47,8 +47,9 @@ public class StatementRestController {
     }
 
     @GetMapping("/customer/{customerId}")
-    public List<StatementDTO> findByCustomer(@PathVariable Long customerId) {
-        return queryService.findByCustomer(customerId);
+    public List<StatementDTO> findByCustomer(@PathVariable Long customerId,
+                                             @RequestParam(required = false) String period) {
+        return queryService.findByCustomer(customerId, period);
     }
 
     @GetMapping("/{id}")

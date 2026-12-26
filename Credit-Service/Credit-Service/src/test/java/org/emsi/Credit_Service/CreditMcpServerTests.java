@@ -86,7 +86,7 @@ class CreditMcpServerTests {
         try (McpSyncClient client = client("agent-token")) {
             assertThat(client.initialize().serverInfo().name()).isEqualTo("credit-mcp-server");
             assertThat(client.listTools().tools().stream().map(McpSchema.Tool::name).toList())
-                    .contains("linkTelegramAccount", "isTelegramAccountLinked", "submitCreditRequest",
+                    .contains("linkTelegramAccount", "isTelegramAccountLinked", "getLinkedCustomerId", "submitCreditRequest",
                             "getMyCreditRequests", "getCreditRequestStatus");
 
             assertThat(call(client, "isTelegramAccountLinked", Map.of("chatId", "777")).isError()).isFalse();
@@ -98,6 +98,8 @@ class CreditMcpServerTests {
             assertThat(call(client, "linkTelegramAccount", Map.of("chatId", "777", "code", code.toLowerCase())).isError())
                     .isFalse();
             assertThat(call(client, "linkTelegramAccount", Map.of("chatId", "888", "code", code)).isError()).isTrue();
+            assertThat(text(call(client, "getLinkedCustomerId", Map.of("chatId", "777")))).isEqualTo("2");
+            assertThat(call(client, "getLinkedCustomerId", Map.of("chatId", "888")).isError()).isTrue();
 
             assertThat(call(client, "submitCreditRequest",
                     Map.of("chatId", "777", "amount", 10, "durationMonths", 24)).isError()).isTrue();

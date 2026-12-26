@@ -52,6 +52,13 @@ public class CreditMcpTools {
         }
     }
 
+    @McpTool(name = "getLinkedCustomerId",
+            description = "Get the id of the E-Bank customer linked to a Telegram chat",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false))
+    public Long getLinkedCustomerId(@McpToolParam(description = "Telegram chat id") String chatId) {
+        return linkService.customerIdForChat(chatId);
+    }
+
     @McpTool(name = "submitCreditRequest",
             description = "Submit a credit request for the customer linked to a Telegram chat, after explicit confirmation",
             annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false))

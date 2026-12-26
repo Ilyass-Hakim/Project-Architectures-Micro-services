@@ -3,6 +3,7 @@ package org.emsi.AI_Agent_Service.agents;
 import java.util.Map;
 
 import org.emsi.AI_Agent_Service.credit.CreditTools;
+import org.emsi.AI_Agent_Service.statement.StatementTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -28,17 +29,21 @@ public class EbankAiAgent {
               le client reçoit un récapitulatif avec les boutons Confirmer et Annuler, et seule sa confirmation crée la demande.
             - Pour le suivi, utilise getMyCreditRequests ou getCreditRequestStatus.
 
+            Relevés de compte (client connecté via Telegram) :
+            - Utilise getMyStatements, avec le mois au format AAAA-MM quand le client en précise un.
+            - Résume le solde de début, le solde de fin, le total crédité, le total débité et les opérations.
+
             Réponds dans la langue de l'utilisateur, de façon claire et concise, en texte simple sans Markdown.
             """;
 
     private final ChatClient chatClient;
 
     public EbankAiAgent(ChatClient.Builder chatClient, ToolCallbackProvider tools, CreditTools creditTools,
-                        ChatMemory chatMemory) {
+                        StatementTools statementTools, ChatMemory chatMemory) {
         this.chatClient = chatClient
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultToolCallbacks(tools)
-                .defaultTools(creditTools)
+                .defaultTools(creditTools, statementTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }

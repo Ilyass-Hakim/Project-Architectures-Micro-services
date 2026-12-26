@@ -28,6 +28,10 @@ public class CreditMcpClient {
         call("linkTelegramAccount", Map.of("chatId", chatId, "code", code));
     }
 
+    public Long linkedCustomerId(String chatId) {
+        return Long.valueOf(call("getLinkedCustomerId", Map.of("chatId", chatId)).trim());
+    }
+
     public boolean isLinked(String chatId) {
         return Boolean.parseBoolean(call("isTelegramAccountLinked", Map.of("chatId", chatId)).trim());
     }

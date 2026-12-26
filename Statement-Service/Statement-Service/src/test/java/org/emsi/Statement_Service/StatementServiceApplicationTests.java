@@ -159,6 +159,27 @@ class StatementServiceApplicationTests {
 				.andExpect(status().isForbidden());
 	}
 
+	@Test
+	void aiAgentReadsTheStatementsOfALinkedCustomer() throws Exception {
+		jobService.generate(DECEMBER);
+
+		mockMvc.perform(get("/api/statements/customer/{customerId}", 2).param("period", "2026-12").with(agent()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].totalCredit").value(500.0));
+		mockMvc.perform(get("/api/statements/customer/{customerId}", 2).param("period", "2026-11").with(agent()))
+				.andExpect(jsonPath("$", hasSize(0)));
+		mockMvc.perform(get("/api/statements").with(agent()))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(post("/api/statements/generate").with(agent()))
+				.andExpect(status().isForbidden());
+	}
+
+	private static JwtRequestPostProcessor agent() {
+		return jwt().jwt(token -> token.claim("preferred_username", "service-account-ebank-agent"))
+				.authorities(new SimpleGrantedAuthority("ROLE_AGENT"));
+	}
+
 	private static JwtRequestPostProcessor client(String email) {
 		return jwt().jwt(token -> token.claim("email", email).claim("preferred_username", email))
 				.authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));
