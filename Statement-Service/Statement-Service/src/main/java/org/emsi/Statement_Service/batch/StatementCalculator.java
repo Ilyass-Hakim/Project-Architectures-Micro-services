@@ -51,6 +51,13 @@ public final class StatementCalculator {
         return statement;
     }
 
+    public static boolean hasActivity(List<Operation> operations, YearMonth period) {
+        LocalDateTime start = period.atDay(1).atStartOfDay();
+        LocalDateTime end = period.plusMonths(1).atDay(1).atStartOfDay();
+        return operations.stream().map(Operation::operationDate)
+                .anyMatch(date -> date != null && !date.isBefore(start) && date.isBefore(end));
+    }
+
     static double balanceAt(List<Operation> sorted, LocalDateTime instant, Double currentBalance) {
         Operation lastBefore = null;
         for (Operation operation : sorted) {

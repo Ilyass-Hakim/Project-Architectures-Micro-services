@@ -42,4 +42,15 @@ class StatementCalculatorTests {
         assertThat(statement.getClosingBalance()).isEqualTo(750.0);
         assertThat(statement.getLines()).isEmpty();
     }
+
+    @Test
+    void onlyOperationsInsideThePeriodCountAsActivity() {
+        List<Operation> operations = List.of(
+                new Operation(1L, "acc", "CREDIT", 400.0, 400.0, "Versement", LocalDateTime.of(2026, 11, 30, 23, 59)),
+                new Operation(2L, "acc", "DEBIT", 100.0, 300.0, "Retrait", LocalDateTime.of(2027, 1, 1, 0, 0)));
+
+        assertThat(StatementCalculator.hasActivity(operations, YearMonth.of(2026, 12))).isFalse();
+        assertThat(StatementCalculator.hasActivity(operations, YearMonth.of(2026, 11))).isTrue();
+        assertThat(StatementCalculator.hasActivity(List.of(), YearMonth.of(2026, 12))).isFalse();
+    }
 }

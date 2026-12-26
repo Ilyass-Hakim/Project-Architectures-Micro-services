@@ -65,12 +65,18 @@ class StatementServiceApplicationTests {
 		repository.deleteAll();
 		when(ebank.findAllAccounts()).thenReturn(List.of(
 				new BankAccount("acc-1", 1300.0, "MAD", 2L),
-				new BankAccount("acc-2", 300.0, "MAD", 3L)));
+				new BankAccount("acc-2", 300.0, "MAD", 3L),
+				new BankAccount("acc-3", 50.0, "MAD", 2L),
+				new BankAccount("acc-4", 700.0, "MAD", 1L)));
 		when(ebank.findOperations("acc-1")).thenReturn(List.of(
 				new Operation(1L, "acc-1", "CREDIT", 1000.0, 1000.0, "Ouverture", LocalDateTime.of(2026, 11, 20, 9, 0)),
 				new Operation(2L, "acc-1", "CREDIT", 500.0, 1500.0, "Salaire", LocalDateTime.of(2026, 12, 1, 8, 0)),
 				new Operation(3L, "acc-1", "DEBIT", 200.0, 1300.0, "Courses", LocalDateTime.of(2026, 12, 15, 18, 30))));
-		when(ebank.findOperations("acc-2")).thenReturn(List.of());
+		when(ebank.findOperations("acc-2")).thenReturn(List.of(
+				new Operation(4L, "acc-2", "CREDIT", 100.0, 300.0, "Versement", LocalDateTime.of(2026, 12, 5, 10, 0))));
+		when(ebank.findOperations("acc-3")).thenReturn(List.of(
+				new Operation(5L, "acc-3", "CREDIT", 50.0, 50.0, "Ouverture", LocalDateTime.of(2026, 10, 2, 11, 0))));
+		when(ebank.findOperations("acc-4")).thenReturn(List.of());
 		Request request = Request.create(Request.HttpMethod.GET, "/api/customers/by-email", Map.of(), null,
 				StandardCharsets.UTF_8, null);
 		when(customers.findCustomerByEmail(anyString()))
@@ -80,7 +86,7 @@ class StatementServiceApplicationTests {
 	}
 
 	@Test
-	void batchJobWritesOneStatementPerAccountForTheMonth() {
+	void batchJobWritesOneStatementPerActiveAccountForTheMonth() {
 		GenerationResultDTO result = jobService.generate(DECEMBER);
 
 		assertThat(result.status()).isEqualTo("COMPLETED");
@@ -95,18 +101,43 @@ class StatementServiceApplicationTests {
 		assertThat(first.getOperationsCount()).isEqualTo(2);
 		assertThat(first.getLines()).extracting("description").containsExactly("Salaire", "Courses");
 
-		BankStatement quiet = repository.findByAccountIdAndPeriod("acc-2", "2026-12").orElseThrow();
-		assertThat(quiet.getOpeningBalance()).isEqualTo(300.0);
-		assertThat(quiet.getClosingBalance()).isEqualTo(300.0);
-		assertThat(quiet.getOperationsCount()).isZero();
+		BankStatement second = repository.findByAccountIdAndPeriod("acc-2", "2026-12").orElseThrow();
+		assertThat(second.getOpeningBalance()).isEqualTo(200.0);
+		assertThat(second.getClosingBalance()).isEqualTo(300.0);
+		assertThat(second.getOperationsCount()).isEqualTo(1);
+
+		assertThat(repository.findByAccountIdAndPeriod("acc-3", "2026-12")).isEmpty();
+		assertThat(repository.findByAccountIdAndPeriod("acc-4", "2026-12")).isEmpty();
 	}
 
 	@Test
-	void runningTheJobAgainReplacesTheStatementsOfTheMonth() {
-		jobService.generate(DECEMBER);
+	void statementsNoLongerBackedByOperationsAreRemovedWhenTheJobRuns() {
+		LocalDateTime earlier = LocalDateTime.now().minusDays(1);
+		repository.save(BankStatement.builder().accountId("acc-4").customerId(1L).period("2026-12").currency("MAD")
+				.openingBalance(700.0).closingBalance(700.0).generatedAt(earlier).build());
+		repository.save(BankStatement.builder().accountId("closed-account").customerId(3L).period("2026-12").currency("MAD")
+				.operationsCount(3).generatedAt(earlier).build());
+		repository.save(BankStatement.builder().accountId("acc-4").customerId(1L).period("2026-11").currency("MAD")
+				.operationsCount(1).generatedAt(earlier).build());
+
 		jobService.generate(DECEMBER);
 
+		assertThat(repository.findByPeriodOrderByAccountId("2026-12")).extracting("accountId").containsExactly("acc-1", "acc-2");
+		assertThat(repository.findByAccountIdAndPeriod("acc-4", "2026-11")).isPresent();
+	}
+
+	@Test
+	void runningTheJobAgainForTheSameMonthCreatesNoDuplicate() {
+		jobService.generate(DECEMBER);
+		Long firstId = repository.findByAccountIdAndPeriod("acc-1", "2026-12").orElseThrow().getId();
+
+		GenerationResultDTO second = jobService.generate(DECEMBER);
+
+		assertThat(second.statements()).isEqualTo(2);
 		assertThat(repository.findByPeriodOrderByAccountId("2026-12")).hasSize(2);
+		BankStatement again = repository.findByAccountIdAndPeriod("acc-1", "2026-12").orElseThrow();
+		assertThat(again.getId()).isEqualTo(firstId);
+		assertThat(again.getLines()).hasSize(2);
 	}
 
 	@Test

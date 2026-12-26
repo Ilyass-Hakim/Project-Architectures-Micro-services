@@ -66,4 +66,17 @@ public class BankStatement {
         line.setStatement(this);
         lines.add(line);
     }
+
+    public void replaceWith(BankStatement fresh) {
+        customerId = fresh.customerId;
+        currency = fresh.currency;
+        openingBalance = fresh.openingBalance;
+        closingBalance = fresh.closingBalance;
+        totalCredit = fresh.totalCredit;
+        totalDebit = fresh.totalDebit;
+        operationsCount = fresh.operationsCount;
+        generatedAt = fresh.generatedAt;
+        lines.clear();
+        List.copyOf(fresh.lines).forEach(this::addLine);
+    }
 }
