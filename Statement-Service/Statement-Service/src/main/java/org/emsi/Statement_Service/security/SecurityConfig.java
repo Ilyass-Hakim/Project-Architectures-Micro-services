@@ -26,7 +26,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/statements/generate").hasRole("ADVISOR")
                         .requestMatchers(HttpMethod.GET, "/api/statements/customer/**").hasAnyRole("ADVISOR", "AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/statements").hasRole("ADVISOR")
-                        .requestMatchers(HttpMethod.GET, "/api/statements/*").hasAnyRole("CLIENT", "ADVISOR")
+                        .requestMatchers(HttpMethod.GET, "/api/statements/*", "/api/statements/*/pdf").hasAnyRole("CLIENT", "ADVISOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(new KeycloakJwtConverter())))
                 .build();

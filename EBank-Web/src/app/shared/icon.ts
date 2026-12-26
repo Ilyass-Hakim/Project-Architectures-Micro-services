@@ -29,6 +29,7 @@ const paths: Record<string, string> = {
   bars: 'M5 20v-7m7 7V4m7 16V9',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1',
   print: 'M6 9V3h12v6M6 17H3V9h18v8h-3m-12-3h12v7H6z',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 19h16',
   screen: 'M2 4h20v13H2zM8 21h8m-4-4v4',
   moon: 'M20.8 14A9 9 0 0 1 10 3.2a9 9 0 1 0 10.8 10.8Z',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-4-10v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42'

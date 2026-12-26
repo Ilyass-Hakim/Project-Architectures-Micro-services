@@ -24,6 +24,10 @@ export class StatementService {
     return this.http.get<Statement>(`${this.url}/${id}`);
   }
 
+  pdf(id: number) {
+    return this.http.get(`${this.url}/${id}/pdf`, { responseType: 'blob', observe: 'response' });
+  }
+
   generate(period: string) {
     return this.http.post<GenerationResult>(`${this.url}/generate`, null, { params: new HttpParams().set('period', period) });
   }

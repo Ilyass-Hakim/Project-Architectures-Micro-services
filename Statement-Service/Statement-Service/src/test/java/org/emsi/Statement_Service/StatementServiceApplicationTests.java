@@ -1,6 +1,7 @@
 package org.emsi.Statement_Service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +37,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import feign.FeignException;
 import feign.Request;
@@ -176,6 +179,30 @@ class StatementServiceApplicationTests {
 				.andExpect(status().isForbidden());
 		mockMvc.perform(get("/api/statements/me").with(client("ghost@gmail.com")))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void clientDownloadsOnlyItsOwnStatementsAsPdf() throws Exception {
+		jobService.generate(DECEMBER);
+		Long imaneStatement = repository.findByAccountIdAndPeriod("acc-1", "2026-12").orElseThrow().getId();
+		Long otherStatement = repository.findByAccountIdAndPeriod("acc-2", "2026-12").orElseThrow().getId();
+		when(customers.findCustomerById(2L)).thenReturn(new Customer(2L, "Imane", "imane@gmail.com"));
+
+		MvcResult result = mockMvc.perform(get("/api/statements/{id}/pdf", imaneStatement).with(client("imane@gmail.com")))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Content-Type", "application/pdf"))
+				.andExpect(header().string("Content-Disposition", containsString("releve-2026-12-acc1.pdf")))
+				.andReturn();
+		byte[] pdf = result.getResponse().getContentAsByteArray();
+		assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+		assertThat(pdf.length).isGreaterThan(1000);
+
+		mockMvc.perform(get("/api/statements/{id}/pdf", otherStatement).with(client("imane@gmail.com")))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/statements/{id}/pdf", imaneStatement))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/statements/{id}/pdf", otherStatement).with(advisor()))
+				.andExpect(status().isOk());
 	}
 
 	@Test
