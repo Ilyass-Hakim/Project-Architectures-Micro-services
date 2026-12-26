@@ -28,6 +28,18 @@ public class StatementQueryService {
         return repository.findByCustomerIdOrderByPeriodDesc(customerId).stream().map(StatementDTO::of).toList();
     }
 
+    public List<StatementDTO> findByCustomer(Long customerId, String period) {
+        return findByCustomer(customerId).stream()
+                .filter(statement -> period == null || period.isBlank() || period.equals(statement.period()))
+                .toList();
+    }
+
+    public StatementDTO findByIdForCustomer(Long id, Long customerId) {
+        StatementDTO statement = findById(id);
+        if (!customerId.equals(statement.customerId())) throw new StatementAccessDeniedException(id);
+        return statement;
+    }
+
     public StatementDTO findById(Long id) {
         return repository.findById(id).map(StatementDTO::of).orElseThrow(() -> new StatementNotFoundException(id));
     }

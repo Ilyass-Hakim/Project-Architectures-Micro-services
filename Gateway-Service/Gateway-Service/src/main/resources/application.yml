@@ -43,6 +43,10 @@ spring:
               uri: ${ANALYTICS_SERVICE_URI:lb://analytics-service}
               predicates:
                 - Path=/api/analytics/**
+            - id: statement-service
+              uri: ${STATEMENT_SERVICE_URI:lb://statement-service}
+              predicates:
+                - Path=/api/statements/**
             - id: customer-mcp
               uri: ${CUSTOMER_SERVICE_URI:lb://customer-service}
               predicates:

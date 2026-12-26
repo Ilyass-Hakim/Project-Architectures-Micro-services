@@ -15,7 +15,8 @@ import org.springframework.security.web.server.context.NoOpServerSecurityContext
 public class SecurityConfig {
 
     static final String[] SECURED_PATHS = {
-            "/api/credits/**", "/api/analytics/**", "/credit-service/**", "/analytics-service/**", "/mcp/credit"
+            "/api/credits/**", "/api/analytics/**", "/api/statements/**", "/credit-service/**", "/analytics-service/**",
+            "/statement-service/**", "/mcp/credit"
     };
 
     @Bean

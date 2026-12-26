@@ -47,6 +47,7 @@ class GatewaySecurityTests {
         assertThat(get("/api/analytics/accounts", null).statusCode()).isEqualTo(401);
         assertThat(get("/credit-service/mcp", null).statusCode()).isEqualTo(401);
         assertThat(get("/mcp/credit", null).statusCode()).isEqualTo(401);
+        assertThat(get("/api/statements/me", null).statusCode()).isEqualTo(401);
         assertThat(get("/api/credits/me", "forged-token").statusCode()).isEqualTo(401);
     }
 

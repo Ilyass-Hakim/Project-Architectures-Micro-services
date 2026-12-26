@@ -1,5 +1,8 @@
 package org.emsi.Statement_Service.web;
 
+import org.emsi.Statement_Service.service.CustomerServiceUnavailableException;
+import org.emsi.Statement_Service.service.NoLinkedCustomerException;
+import org.emsi.Statement_Service.service.StatementAccessDeniedException;
 import org.emsi.Statement_Service.service.StatementGenerationException;
 import org.emsi.Statement_Service.service.StatementNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -15,8 +18,13 @@ public class RestExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(StatementGenerationException.class)
-    public ProblemDetail handleGeneration(StatementGenerationException ex) {
+    @ExceptionHandler({NoLinkedCustomerException.class, StatementAccessDeniedException.class})
+    public ProblemDetail handleForbidden(RuntimeException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler({StatementGenerationException.class, CustomerServiceUnavailableException.class})
+    public ProblemDetail handleUnavailable(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 }
