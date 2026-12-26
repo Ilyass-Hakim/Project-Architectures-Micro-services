@@ -2,9 +2,11 @@ package org.emsi.Analytics_Service.web;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.emsi.Analytics_Service.model.AccountStats;
+import org.emsi.Analytics_Service.model.CreditStats;
 import org.emsi.Analytics_Service.model.WindowStats;
 import org.emsi.Analytics_Service.service.AnalyticsQueryService;
 import org.emsi.Analytics_Service.service.StatsNotifier;
@@ -51,6 +53,13 @@ public class AnalyticsRestController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
         return queryService.windows(accountId, start(from), end(to));
+    }
+
+    @GetMapping("/credits/stats")
+    public CreditStats creditStats(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return queryService.creditStats(from, to);
     }
 
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

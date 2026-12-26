@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { config } from './config';
 import { accessToken } from './keycloak';
-import { AccountStats, WindowStats } from './models';
+import { AccountStats, CreditStats, WindowStats } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
@@ -20,7 +20,14 @@ export class AnalyticsService {
     });
   }
 
-  live(): Observable<AccountStats> {
+  creditStats(from: string, to: string) {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<CreditStats>(`${this.url}/credits/stats`, { params });
+  }
+
+  live(onCreditChange: () => void = () => {}): Observable<AccountStats> {
     return new Observable<AccountStats>(subscriber => {
       let source: EventSource | undefined;
       let closed = false;
@@ -30,6 +37,7 @@ export class AnalyticsService {
         source = new EventSource(`${this.url}/stream?access_token=${encodeURIComponent(token)}`);
         source.addEventListener('account-stats', event =>
           subscriber.next(JSON.parse((event as MessageEvent).data)));
+        source.addEventListener('credit-request', () => onCreditChange());
         source.onerror = () => {
           source?.close();
           if (!closed) setTimeout(open, 5000);

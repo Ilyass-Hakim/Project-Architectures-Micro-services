@@ -6,6 +6,9 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -27,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,7 +41,8 @@ import com.jayway.jsonpath.JsonPath;
 import feign.FeignException;
 import feign.Request;
 
-@SpringBootTest(properties = {"DISCOVERY_ENABLED=false", "credit.seed-data=false"})
+@SpringBootTest(properties = {"DISCOVERY_ENABLED=false", "credit.seed-data=false",
+		"spring.datasource.url=jdbc:h2:mem:credit-test"})
 @AutoConfigureMockMvc
 class CreditServiceApplicationTests {
 
@@ -49,6 +54,9 @@ class CreditServiceApplicationTests {
 
 	@MockitoBean
 	private CustomerRestClient customerRestClient;
+
+	@MockitoBean
+	private KafkaTemplate<String, String> kafkaTemplate;
 
 	@BeforeEach
 	void setUp() {
@@ -185,6 +193,15 @@ class CreditServiceApplicationTests {
 		mockMvc.perform(get("/api/credits/stats").param("from", LocalDate.now().plusDays(1).toString()).with(advisor()))
 				.andExpect(jsonPath("$.total").value(0))
 				.andExpect(jsonPath("$.averageDecisionDelaySeconds").doesNotExist());
+	}
+
+	@Test
+	void submissionsAndDecisionsArePublishedForAnalytics() throws Exception {
+		String reference = submit("imane@gmail.com", 30000, 24);
+		verify(kafkaTemplate).send(eq("credit-events"), eq(reference), contains("\"status\":\"PENDING\""));
+
+		decide(reference, "{\"decision\":\"ACCEPTED\",\"reason\":\"Dossier complet\"}");
+		verify(kafkaTemplate).send(eq("credit-events"), eq(reference), contains("\"status\":\"ACCEPTED\""));
 	}
 
 	@Test

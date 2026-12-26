@@ -25,6 +25,20 @@ public class KafkaStreamsConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "analytics.create-topic", havingValue = "true", matchIfMissing = true)
+    NewTopic creditsTopic(@Value("${analytics.credit-topic}") String topic) {
+        return TopicBuilder.name(topic).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    CreditsTopology creditsTopology(StreamsBuilder builder, JsonMapper jsonMapper, StatsNotifier notifier,
+                                    @Value("${analytics.credit-topic}") String topic) {
+        CreditsTopology topology = new CreditsTopology(topic, jsonMapper, notifier::publishCredit);
+        topology.build(builder);
+        return topology;
+    }
+
+    @Bean
     OperationsTopology operationsTopology(StreamsBuilder builder, JsonMapper jsonMapper, StatsNotifier notifier,
                                           @Value("${analytics.operations-topic}") String topic,
                                           @Value("${analytics.window}") Duration window,

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.emsi.Analytics_Service.model.AccountStats;
+import org.emsi.Analytics_Service.model.CreditEvent;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -23,9 +24,17 @@ public class StatsNotifier {
     }
 
     public void publish(AccountStats stats) {
+        send("account-stats", stats);
+    }
+
+    public void publishCredit(CreditEvent event) {
+        send("credit-request", event);
+    }
+
+    private void send(String name, Object data) {
         for (SseEmitter emitter : emitters) {
             try {
-                emitter.send(SseEmitter.event().name("account-stats").data(stats));
+                emitter.send(SseEmitter.event().name(name).data(data));
             } catch (IOException | IllegalStateException e) {
                 emitters.remove(emitter);
             }

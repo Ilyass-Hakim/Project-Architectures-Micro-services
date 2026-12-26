@@ -29,6 +29,8 @@ export interface CreditStats {
   accepted: number;
   rejected: number;
   averageDecisionDelaySeconds: number | null;
+  web?: number;
+  telegram?: number;
 }
 
 export interface AccountStats {

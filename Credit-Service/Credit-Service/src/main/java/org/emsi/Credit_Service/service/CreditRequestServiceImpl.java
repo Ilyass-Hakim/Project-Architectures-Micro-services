@@ -17,6 +17,7 @@ import org.emsi.Credit_Service.dto.DecisionDTO;
 import org.emsi.Credit_Service.entities.CreditRequest;
 import org.emsi.Credit_Service.enums.Channel;
 import org.emsi.Credit_Service.enums.CreditStatus;
+import org.emsi.Credit_Service.events.CreditEvent;
 import org.emsi.Credit_Service.exceptions.CreditAccessDeniedException;
 import org.emsi.Credit_Service.exceptions.CreditAlreadyDecidedException;
 import org.emsi.Credit_Service.exceptions.CreditRequestNotFoundException;
@@ -25,6 +26,7 @@ import org.emsi.Credit_Service.exceptions.CustomerServiceUnavailableException;
 import org.emsi.Credit_Service.exceptions.InvalidDecisionException;
 import org.emsi.Credit_Service.mappers.CreditRequestMapper;
 import org.emsi.Credit_Service.repository.CreditRequestRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,13 +42,15 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final CreditRequestRepository repository;
     private final CreditRequestMapper mapper;
     private final CustomerRestClient customerRestClient;
+    private final ApplicationEventPublisher events;
     private final SecureRandom random = new SecureRandom();
 
     public CreditRequestServiceImpl(CreditRequestRepository repository, CreditRequestMapper mapper,
-                                    CustomerRestClient customerRestClient) {
+                                    CustomerRestClient customerRestClient, ApplicationEventPublisher events) {
         this.repository = repository;
         this.mapper = mapper;
         this.customerRestClient = customerRestClient;
+        this.events = events;
     }
 
     @Override
@@ -60,7 +64,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                 .channel(channel)
                 .status(CreditStatus.PENDING)
                 .build();
-        return mapper.toResponse(repository.save(credit));
+        return saveAndPublish(credit);
     }
 
     @Override
@@ -104,7 +108,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         credit.setStatus(decision.getDecision());
         credit.setDecisionReason(reason == null || reason.isEmpty() ? null : reason);
         credit.setDecidedAt(LocalDateTime.now());
-        return mapper.toResponse(repository.save(credit));
+        return saveAndPublish(credit);
     }
 
     @Override
@@ -136,6 +140,12 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     private static long count(List<CreditRequest> credits, CreditStatus status) {
         return credits.stream().filter(credit -> credit.getStatus() == status).count();
+    }
+
+    private CreditResponseDTO saveAndPublish(CreditRequest credit) {
+        CreditRequest saved = repository.save(credit);
+        events.publishEvent(CreditEvent.from(saved));
+        return mapper.toResponse(saved);
     }
 
     private CreditRequest getCredit(String reference) {

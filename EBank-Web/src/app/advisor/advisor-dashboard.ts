@@ -1,8 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
-import { Subscription, interval } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { AnalyticsService } from '../core/analytics.service';
-import { CreditService } from '../core/credit.service';
 import { AccountStats, CreditStats, WindowStats } from '../core/models';
 import { delayLabel, errorMessage } from '../core/format';
 
@@ -25,6 +24,7 @@ import { delayLabel, errorMessage } from '../core/format';
           <div class="kpi"><span class="value ko">{{ s.rejected }}</span><span class="name">Refusées</span></div>
           <div class="kpi"><span class="value">{{ delay(s.averageDecisionDelaySeconds) }}</span><span class="name">Délai moyen de décision</span></div>
         </div>
+        <p class="muted">Web : {{ s.web ?? 0 }} · Telegram : {{ s.telegram ?? 0 }} demandes sur la période</p>
       }
       @if (statsError()) { <p class="error">{{ statsError() }}</p> }
     </section>
@@ -86,7 +86,6 @@ import { delayLabel, errorMessage } from '../core/format';
   `
 })
 export class AdvisorDashboard implements OnInit, OnDestroy {
-  private readonly credits = inject(CreditService);
   private readonly analytics = inject(AnalyticsService);
   private readonly subscriptions = new Subscription();
 
@@ -103,8 +102,7 @@ export class AdvisorDashboard implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadStats();
     this.loadOperations();
-    this.subscriptions.add(interval(10000).subscribe(() => this.loadStats()));
-    this.subscriptions.add(this.analytics.live().subscribe(update => {
+    this.subscriptions.add(this.analytics.live(() => this.loadStats()).subscribe(update => {
       this.live.set(true);
       this.lastUpdated.set(update.accountId);
       const others = this.accounts().filter(account => account.accountId !== update.accountId);
@@ -118,7 +116,7 @@ export class AdvisorDashboard implements OnInit, OnDestroy {
   }
 
   protected loadStats() {
-    this.credits.stats(this.from(), this.to()).subscribe({
+    this.analytics.creditStats(this.from(), this.to()).subscribe({
       next: stats => {
         this.stats.set(stats);
         this.statsError.set('');
