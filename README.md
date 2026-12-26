@@ -53,7 +53,7 @@ flowchart LR
     ebank["EBank-Service :8082"]
     credit[("Credit-Service :8083<br/>+ base crédit")]
     analytics["Analytics-Service :8084<br/>Kafka Streams"]
-    kafka[["Kafka :9092<br/>topic bank-operations"]]
+    kafka[["Kafka :9092<br/>topics bank-operations, credit-events"]]
 
     agent["AI-Agent-Service :8090<br/>chatbot IA + client MCP"]
     llm[("LLM<br/>OpenAI / compatible")]
@@ -68,18 +68,19 @@ flowchart LR
     gateway --> ebank
     gateway -->|"parcours 1 : dépôt web"| credit
     gateway -->|"tableau de bord (SSE)"| analytics
+    gateway -. "valide les jetons" .-> keycloak
 
     ebank -->|"OpenFeign + Circuit Breaker"| customer
     credit -->|"OpenFeign (e-mail du jeton)"| customer
     ebank -->|"événement par opération"| kafka
+    credit -->|"événement par dépôt / décision"| kafka
     kafka --> analytics
 
     telegramUser --> telegramApi --> agent
     agent <--> llm
     agent -->|"jeton client credentials"| keycloak
-    agent -->|"parcours 2 : MCP /mcp (rôle AGENT)"| credit
-    agent -->|"MCP"| customer
-    agent -->|"MCP"| ebank
+    agent -->|"MCP via /mcp/*"| gateway
+    gateway -->|"parcours 2 : MCP (rôle AGENT)"| credit
 
     credit -. "valide les jetons" .-> keycloak
     analytics -. "valide les jetons" .-> keycloak
@@ -101,12 +102,13 @@ flowchart LR
 **Les deux parcours de dépôt d'une demande de crédit :**
 
 1. **Web** : le client connecté dans Angular saisit le montant et la durée, vérifie le récapitulatif, confirme. Angular appelle `POST /api/credits` par la Gateway avec son jeton. Credit-Service retrouve le client à partir de l'e-mail du jeton, jamais à partir du corps de la requête.
-2. **Telegram** : le client lie d'abord son compte Telegram depuis Angular, avec un code à usage unique. Ensuite, il écrit au bot en langage naturel. Le LLM recueille le montant et la durée et prépare un récapitulatif. Le bot affiche alors les boutons **Confirmer / Annuler**. Seul le clic sur Confirmer déclenche l'appel MCP `submitCreditRequest` vers Credit-Service. L'identifiant du chat vient de Telegram, jamais du LLM.
+2. **Telegram** : le client lie d'abord son compte Telegram depuis Angular, avec un code à usage unique. Ensuite, il écrit au bot en langage naturel. Le LLM recueille le montant et la durée et prépare un récapitulatif. Le bot affiche alors les boutons **Confirmer / Annuler**. Seul le clic sur Confirmer déclenche l'appel MCP `submitCreditRequest`, qui passe par la Gateway (`/mcp/credit`) jusqu'à Credit-Service. L'identifiant du chat vient de Telegram, jamais du LLM.
 
 **Rôle de Keycloak :**
 
 - Angular se connecte en OIDC (code + PKCE).
-- Credit-Service et Analytics-Service valident les jetons (OAuth 2.0, Spring Security) et appliquent les droits côté serveur.
+- La Gateway valide les jetons à l'entrée : sans jeton valide, `/api/credits/**`, `/api/analytics/**` et `/mcp/credit` répondent 401 avant d'atteindre les services.
+- Credit-Service et Analytics-Service valident aussi les jetons (OAuth 2.0, Spring Security) et appliquent les droits par rôle côté serveur.
 - L'agent IA obtient son propre jeton (client credentials, rôle `AGENT`) pour appeler le serveur MCP de Credit-Service.
 
 **Rôle de Config-Service :** au démarrage, chaque micro-service récupère sa configuration auprès de Config-Service (Spring Cloud Config Server) : une configuration commune (Eureka, Kafka, Keycloak) et une configuration propre au service. L'import est déclaré `optional`, donc un service démarre quand même avec sa configuration locale si Config-Service n'est pas lancé.
@@ -117,11 +119,11 @@ flowchart LR
 |---|---|---|
 | `Config-Service` | 9999 | Configuration centralisée (Spring Cloud Config Server, dépôt `config-repo`) |
 | `Discovery-Service` | 8761 | Annuaire Eureka |
-| `Gateway-Service` | 8888 | Point d'entrée unique (Spring Cloud Gateway), CORS |
+| `Gateway-Service` | 8888 | Point d'entrée unique (Spring Cloud Gateway), validation des jetons Keycloak, routes MCP, CORS |
 | `Customer-Service` | 8081 | Clients (JPA + H2), API REST, Swagger, serveur MCP |
 | `EBank-Service` | 8082 | Comptes et opérations, OpenFeign + Circuit Breaker, publication Kafka, serveur MCP |
-| `Credit-Service` | 8083 | Demandes de crédit (base propre), liaison Telegram, serveur MCP sécurisé |
-| `Analytics-Service` | 8084 | Statistiques en temps réel par compte et par période (Kafka Streams), flux SSE |
+| `Credit-Service` | 8083 | Demandes de crédit (base H2 persistante), liaison Telegram, serveur MCP sécurisé, publication Kafka des dépôts et décisions |
+| `Analytics-Service` | 8084 | Statistiques en temps réel (Kafka Streams) : opérations par compte et par période, indicateurs des demandes de crédit, flux SSE |
 | `AI-Agent-Service` | 8090 | Agent Spring AI, client MCP, bot Telegram |
 | `Discord-Bot-Service` | 8091 | Bot Discord qui appelle l'agent par la Gateway |
 | `EBank-Web` | 4300 | Application Angular (espace client, espace conseiller) |
@@ -195,7 +197,7 @@ Spring Data REST expose aussi `/bankAccounts`.
 
 ### Gateway, Discovery et Swagger
 
-- Routes déclarées : `/api/customers`, `/api/bankAccounts`, `/api/credits`, `/api/analytics`, `/chat`.
+- Routes déclarées : `/api/customers`, `/api/bankAccounts`, `/api/credits`, `/api/analytics`, `/chat`, et les routes MCP `/mcp/customer`, `/mcp/ebank`, `/mcp/credit`.
 - Routes dynamiques, créées pour chaque service d'Eureka : `http://localhost:8888/customer-service/api/customers`, `http://localhost:8888/ebank-service/api/bankAccounts`.
 - Tableau de bord Eureka : http://localhost:8761
 - Swagger UI :
@@ -212,6 +214,8 @@ Spring Data REST expose aussi `/bankAccounts`.
 | `customer-mcp-server` | http://localhost:8081/mcp | `getAllCustomers`, `getCustomerById`, `searchCustomers`, `createCustomer` |
 | `ebank-mcp-server` | http://localhost:8082/mcp | `getAllBankAccounts`, `getBankAccountById`, `getBankAccountsByCustomer`, `createBankAccount` |
 | `credit-mcp-server` | http://localhost:8083/mcp (rôle `AGENT`) | `linkTelegramAccount`, `isTelegramAccountLinked`, `submitCreditRequest`, `getMyCreditRequests`, `getCreditRequestStatus` |
+
+L'agent IA joint ces trois serveurs **à travers la Gateway** : `http://localhost:8888/mcp/customer`, `/mcp/ebank` et `/mcp/credit`. La Gateway exige un jeton valide pour `/mcp/credit`.
 
 Les tests `CustomerMcpServerTests`, `EBankMcpServerTests` et `CreditMcpServerTests` jouent le rôle de client MCP : connexion, liste des outils et appels.
 
@@ -269,6 +273,8 @@ Les tests `CustomerMcpServerTests`, `EBankMcpServerTests` et `CreditMcpServerTes
 ### Analyse en temps réel (Kafka)
 
 - EBank-Service publie un événement sur le topic `bank-operations` après chaque opération validée.
+- Credit-Service publie un événement sur le topic `credit-events` à chaque dépôt et à chaque décision, quel que soit le canal. Au démarrage, il republie l'état de toutes ses demandes, pour qu'Analytics reste synchronisé.
+- Analytics-Service garde le dernier état de chaque demande (Kafka Streams, table `credit-requests-store`) et calcule les indicateurs du conseiller : en attente, acceptées, refusées, délai moyen dépôt → décision, nombre par canal, filtrés par période de dépôt (`GET /api/analytics/credits/stats?from=&to=`). Chaque événement crédit est poussé au tableau de bord par SSE.
 - Analytics-Service calcule avec Kafka Streams, par compte, le nombre d'opérations et les cumuls des crédits et des débits. Il le fait au total et par fenêtre d'une minute (rétention 7 jours).
 - `GET /api/analytics/accounts`, `/accounts/{id}`, `/windows`, et le flux SSE `/api/analytics/stream`, réservés au conseiller.
 
@@ -378,7 +384,7 @@ Clients techniques : `ebank-angular` (Angular), `ebank-cli` (Postman, mot de pas
 
 ## Tests
 
-- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (63 tests).
+- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (69 tests).
 - Les tests MCP (`CustomerMcpServerTests`, `EBankMcpServerTests`, `CreditMcpServerTests`) démarrent le service et l'interrogent avec un vrai client MCP.
 - Collection Postman : `postman/EBank-Microservices.postman_collection.json`.
 
