@@ -16,8 +16,10 @@ public class SecurityConfig {
 
     static final String[] SECURED_PATHS = {
             "/api/credits/**", "/api/analytics/**", "/api/statements/**", "/credit-service/**", "/analytics-service/**",
-            "/statement-service/**", "/mcp/credit"
+            "/statement-service/**", "/mcp/credit", "/api/transfers/**"
     };
+
+    static final String[] ACCOUNT_PATHS = {"/api/bankAccounts/**", "/bankAccounts/**", "/ebank-service/**"};
 
     @Bean
     SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
@@ -31,6 +33,10 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
                         .pathMatchers(SECURED_PATHS).authenticated()
+                        .pathMatchers(HttpMethod.POST, ACCOUNT_PATHS).authenticated()
+                        .pathMatchers(HttpMethod.PUT, ACCOUNT_PATHS).authenticated()
+                        .pathMatchers(HttpMethod.PATCH, ACCOUNT_PATHS).authenticated()
+                        .pathMatchers(HttpMethod.DELETE, ACCOUNT_PATHS).authenticated()
                         .anyExchange().permitAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenConverter(bearerToken)

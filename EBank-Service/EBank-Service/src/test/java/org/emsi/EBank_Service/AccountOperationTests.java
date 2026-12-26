@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -28,6 +29,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -62,13 +65,13 @@ class AccountOperationTests {
 
 	@Test
 	void creditAndDebitUpdateBalanceAndPublishEvents() throws Exception {
-		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON).with(advisor())
 						.content("{\"type\":\"CREDIT\",\"amount\":500,\"description\":\"Salaire\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.type").value("CREDIT"))
 				.andExpect(jsonPath("$.balanceAfter").value(1500.0));
 
-		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON).with(advisor())
 						.content("{\"type\":\"DEBIT\",\"amount\":200}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.balanceAfter").value(1300.0));
@@ -90,7 +93,7 @@ class AccountOperationTests {
 
 	@Test
 	void rejectsDebitAboveBalanceWithoutPublishing() throws Exception {
-		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON).with(advisor())
 						.content("{\"type\":\"DEBIT\",\"amount\":5000}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value("Insufficient balance on account " + accountId));
@@ -102,15 +105,37 @@ class AccountOperationTests {
 
 	@Test
 	void rejectsInvalidOperations() throws Exception {
-		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON).with(advisor())
 						.content("{\"type\":\"CREDIT\",\"amount\":-10}"))
 				.andExpect(status().isBadRequest());
 
-		mockMvc.perform(post("/api/bankAccounts/{id}/operations", "unknown").contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", "unknown").contentType(MediaType.APPLICATION_JSON).with(advisor())
 						.content("{\"type\":\"CREDIT\",\"amount\":10}"))
 				.andExpect(status().isNotFound());
 
 		mockMvc.perform(get("/accountOperations"))
 				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void onlyAdvisorsCanRecordOperations() throws Exception {
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"CREDIT\",\"amount\":10}"))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/bankAccounts/{id}/operations", accountId).contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"CREDIT\",\"amount\":10}").with(client()))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/bankAccounts/{id}", accountId))
+				.andExpect(jsonPath("$.balance").value(1000.0));
+	}
+
+	private static JwtRequestPostProcessor advisor() {
+		return jwt().jwt(token -> token.claim("preferred_username", "conseiller"))
+				.authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"));
+	}
+
+	private static JwtRequestPostProcessor client() {
+		return jwt().jwt(token -> token.claim("email", "imane@gmail.com"))
+				.authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));
 	}
 }

@@ -2,6 +2,7 @@ package org.emsi.EBank_Service.clients;
 
 import java.util.List;
 
+import org.emsi.EBank_Service.exceptions.CustomerServiceUnavailableException;
 import org.emsi.EBank_Service.model.Customer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,13 @@ public class CustomerRestClientFallbackFactory implements FallbackFactory<Custom
             public List<Customer> allCustomers() {
                 log.warn("Customer-Service unavailable, fallback for all customers ({})", cause.toString());
                 return List.of();
+            }
+
+            @Override
+            public Customer findCustomerByEmail(String email) {
+                if (notFound != null) throw notFound;
+                log.warn("Customer-Service unavailable, customer lookup by email refused ({})", cause.toString());
+                throw new CustomerServiceUnavailableException();
             }
         };
     }

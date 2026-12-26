@@ -49,6 +49,11 @@ class GatewaySecurityTests {
         assertThat(get("/mcp/credit", null).statusCode()).isEqualTo(401);
         assertThat(get("/api/statements/me", null).statusCode()).isEqualTo(401);
         assertThat(get("/api/credits/me", "forged-token").statusCode()).isEqualTo(401);
+        assertThat(get("/api/transfers/me", null).statusCode()).isEqualTo(401);
+        assertThat(send("POST", "/api/transfers", null).statusCode()).isEqualTo(401);
+        assertThat(send("POST", "/api/bankAccounts/any/operations", null).statusCode()).isEqualTo(401);
+        assertThat(send("DELETE", "/api/bankAccounts/any", null).statusCode()).isEqualTo(401);
+        assertThat(send("POST", "/bankAccounts", "forged-token").statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -62,6 +67,16 @@ class GatewaySecurityTests {
         assertThat(get("/api/customers", null).statusCode()).isNotEqualTo(401);
         assertThat(get("/mcp/customer", null).statusCode()).isNotEqualTo(401);
         assertThat(get("/actuator/health", null).statusCode()).isNotEqualTo(401);
+        assertThat(get("/api/bankAccounts", null).statusCode()).isNotEqualTo(401);
+        assertThat(send("POST", "/api/bankAccounts/any/operations", "valid-token").statusCode()).isNotEqualTo(401);
+    }
+
+    private HttpResponse<String> send(String method, String path, String token) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Content-Type", "application/json")
+                .method(method, HttpRequest.BodyPublishers.ofString("{}"));
+        if (token != null) request.header("Authorization", "Bearer " + token);
+        return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> get(String path, String token) throws Exception {

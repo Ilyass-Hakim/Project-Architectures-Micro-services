@@ -34,7 +34,7 @@ spring:
             - id: ebank-service
               uri: ${EBANK_SERVICE_URI:lb://ebank-service}
               predicates:
-                - Path=/api/bankAccounts/**, /bankAccounts/**
+                - Path=/api/bankAccounts/**, /bankAccounts/**, /api/transfers/**
             - id: credit-service
               uri: ${CREDIT_SERVICE_URI:lb://credit-service}
               predicates:

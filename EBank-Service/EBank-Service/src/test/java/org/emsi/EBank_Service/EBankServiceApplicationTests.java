@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -24,6 +25,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -75,7 +78,7 @@ class EBankServiceApplicationTests {
 
 	@Test
 	void rejectsInvalidAccountThroughDataRest() throws Exception {
-		mockMvc.perform(post("/bankAccounts")
+		mockMvc.perform(post("/bankAccounts").with(advisor())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"balance\":-10,\"currency\":\"\",\"type\":\"CURRENT_ACCOUNT\"}"))
 				.andExpect(status().isBadRequest());
@@ -83,7 +86,7 @@ class EBankServiceApplicationTests {
 
 	@Test
 	void managesAccountLifecycleThroughApi() throws Exception {
-		mockMvc.perform(post("/api/bankAccounts")
+		mockMvc.perform(post("/api/bankAccounts").with(advisor())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"balance\":1500,\"currency\":\"eur\",\"type\":\"CURRENT_ACCOUNT\",\"customerId\":1}"))
 				.andExpect(status().isCreated())
@@ -97,14 +100,14 @@ class EBankServiceApplicationTests {
 				.map(BankAccount::getId)
 				.findFirst().orElseThrow();
 
-		mockMvc.perform(put("/api/bankAccounts/{id}", id)
+		mockMvc.perform(put("/api/bankAccounts/{id}", id).with(advisor())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"balance\":2000,\"currency\":\"EUR\",\"type\":\"SAVING_ACCOUNT\",\"customerId\":1}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.balance").value(2000.0))
 				.andExpect(jsonPath("$.type").value(AccountType.SAVING_ACCOUNT.name()));
 
-		mockMvc.perform(delete("/api/bankAccounts/{id}", id))
+		mockMvc.perform(delete("/api/bankAccounts/{id}", id).with(advisor()))
 				.andExpect(status().isNoContent());
 
 		mockMvc.perform(get("/api/bankAccounts/{id}", id))
@@ -113,9 +116,32 @@ class EBankServiceApplicationTests {
 
 	@Test
 	void rejectsInvalidAccountThroughApi() throws Exception {
-		mockMvc.perform(post("/api/bankAccounts")
+		mockMvc.perform(post("/api/bankAccounts").with(advisor())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"balance\":-1,\"currency\":\"MADX\",\"type\":\"CURRENT_ACCOUNT\"}"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void accountWritesRequireAnAdvisor() throws Exception {
+		String body = "{\"balance\":1500,\"currency\":\"MAD\",\"type\":\"CURRENT_ACCOUNT\",\"customerId\":1}";
+		mockMvc.perform(post("/api/bankAccounts").contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/bankAccounts").contentType(MediaType.APPLICATION_JSON).content(body).with(client()))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(post("/bankAccounts").contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/bankAccounts"))
+				.andExpect(status().isOk());
+	}
+
+	private static JwtRequestPostProcessor advisor() {
+		return jwt().jwt(token -> token.claim("preferred_username", "conseiller"))
+				.authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"));
+	}
+
+	private static JwtRequestPostProcessor client() {
+		return jwt().jwt(token -> token.claim("email", "imane@gmail.com"))
+				.authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));
 	}
 }
