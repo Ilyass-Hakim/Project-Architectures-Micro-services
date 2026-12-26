@@ -7,7 +7,7 @@ export const roleGuard = (role: 'CLIENT' | 'ADVISOR'): CanActivateFn => () =>
 
 export const homeRedirect: CanActivateFn = () => {
   const router = inject(Router);
-  if (hasRole('ADVISOR')) return router.createUrlTree(['/advisor/requests']);
+  if (hasRole('ADVISOR')) return router.createUrlTree(['/advisor/dashboard']);
   if (hasRole('CLIENT')) return router.createUrlTree(['/client']);
   return true;
 };

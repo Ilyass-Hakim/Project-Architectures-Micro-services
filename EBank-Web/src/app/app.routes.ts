@@ -1,14 +1,40 @@
 import { Routes } from '@angular/router';
 import { homeRedirect, roleGuard } from './core/role.guard';
 import { ClientSpace } from './client/client-space';
-import { AdvisorRequests } from './advisor/advisor-requests';
+import { AccountDetail } from './client/account-detail';
+import { ClientStatements } from './client/client-statements';
+import { ClientCredits } from './client/client-credits';
+import { TelegramLink } from './client/telegram-link';
 import { AdvisorDashboard } from './advisor/advisor-dashboard';
+import { AdvisorRequests } from './advisor/advisor-requests';
+import { AdvisorClients } from './advisor/advisor-clients';
+import { AdvisorStatements } from './advisor/advisor-statements';
 import { NoAccess } from './no-access';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [homeRedirect], component: NoAccess },
-  { path: 'client', canActivate: [roleGuard('CLIENT')], component: ClientSpace },
-  { path: 'advisor/requests', canActivate: [roleGuard('ADVISOR')], component: AdvisorRequests },
-  { path: 'advisor/dashboard', canActivate: [roleGuard('ADVISOR')], component: AdvisorDashboard },
+  {
+    path: 'client',
+    canActivate: [roleGuard('CLIENT')],
+    children: [
+      { path: '', component: ClientSpace, title: 'E-Bank · Vue d’ensemble' },
+      { path: 'accounts', component: AccountDetail, title: 'E-Bank · Mes comptes' },
+      { path: 'accounts/:id', component: AccountDetail, title: 'E-Bank · Mes comptes' },
+      { path: 'statements', component: ClientStatements, title: 'E-Bank · Relevés de compte' },
+      { path: 'credits', component: ClientCredits, title: 'E-Bank · Crédits' },
+      { path: 'telegram', component: TelegramLink, title: 'E-Bank · Assistant Telegram' }
+    ]
+  },
+  {
+    path: 'advisor',
+    canActivate: [roleGuard('ADVISOR')],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', component: AdvisorDashboard, title: 'E-Bank · Tableau de bord' },
+      { path: 'requests', component: AdvisorRequests, title: 'E-Bank · Demandes de crédit' },
+      { path: 'clients', component: AdvisorClients, title: 'E-Bank · Clients et comptes' },
+      { path: 'statements', component: AdvisorStatements, title: 'E-Bank · Relevés' }
+    ]
+  },
   { path: '**', redirectTo: '' }
 ];
