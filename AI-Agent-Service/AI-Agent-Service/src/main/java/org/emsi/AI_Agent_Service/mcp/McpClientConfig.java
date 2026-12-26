@@ -20,9 +20,11 @@ public class McpClientConfig {
 
     @Bean
     McpSyncHttpClientRequestCustomizer creditServerAuthorization(AgentTokenProvider tokenProvider,
-            @Value("${spring.ai.mcp.client.streamable-http.connections.credit-service.url}") String creditUrl) {
+            @Value("${spring.ai.mcp.client.streamable-http.connections.credit-service.url}") String creditUrl,
+            @Value("${spring.ai.mcp.client.streamable-http.connections.credit-service.endpoint:/mcp}") String creditEndpoint) {
+        String creditServer = creditUrl + creditEndpoint;
         return (request, method, endpoint, body, context) -> {
-            if (endpoint.toString().startsWith(creditUrl)) {
+            if (endpoint.toString().startsWith(creditServer)) {
                 request.header("Authorization", "Bearer " + tokenProvider.token());
             }
         };
