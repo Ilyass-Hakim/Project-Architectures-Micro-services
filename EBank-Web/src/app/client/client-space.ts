@@ -21,7 +21,9 @@ import { PageTitle } from '../shared/page-title';
   selector: 'app-client-space',
   imports: [RouterLink, MoneyPipe, ActivityChart, BalanceChart, EmptyState, Icon, Menu, Modal, PageTitle],
   template: `
-    <app-page-title [heading]="'Bonjour ' + firstName()" [sub]="today" />
+    <app-page-title [heading]="'Bonjour ' + firstName()" [sub]="today">
+      <a class="btn" routerLink="/client/transfers"><svg i="transfer" [size]="18"></svg>Faire un virement</a>
+    </app-page-title>
 
     @if (session.error()) { <p class="error" role="alert">{{ session.error() }}</p><br> }
 

@@ -17,6 +17,7 @@ Une banque en ligne découpée en micro-services Spring Cloud, sécurisée par K
 - une application **Angular** pour les clients et les conseillers ;
 - un service de **demandes de crédit** alimenté par deux canaux : le web et **Telegram** ;
 - un **agent IA** Spring AI qui utilise les micro-services par le protocole **MCP** ;
+- des **virements** sécurisés entre comptes E-Bank ;
 - une **analyse en temps réel** des opérations bancaires avec **Kafka Streams** ;
 - des **relevés de compte mensuels** générés par **Spring Batch**, consultables et téléchargeables en PDF sur le web, et consultables sur Telegram.
 
@@ -171,7 +172,7 @@ sequenceDiagram
 | `Discovery-Service` | 8761 | Annuaire Eureka |
 | `Gateway-Service` | 8888 | Point d'entrée unique (Spring Cloud Gateway), validation des jetons Keycloak, routes MCP, CORS |
 | `Customer-Service` | 8081 | Clients (JPA + H2), API REST, Swagger, serveur MCP |
-| `EBank-Service` | 8082 | Comptes et opérations, OpenFeign + Circuit Breaker, publication Kafka, serveur MCP |
+| `EBank-Service` | 8082 | Comptes, opérations et virements, OpenFeign + Circuit Breaker, publication Kafka, serveur MCP |
 | `Credit-Service` | 8083 | Demandes de crédit (base H2 persistante), liaison Telegram, serveur MCP sécurisé, publication Kafka des dépôts et décisions |
 | `Statement-Service` | 8086 | Relevés de compte mensuels : job Spring Batch planifié chaque mois, base H2 des relevés, consultation REST (client, conseiller, agent IA) |
 | `Analytics-Service` | 8084 | Statistiques en temps réel (Kafka Streams) : opérations par compte et par période, indicateurs des demandes de crédit, flux SSE |
@@ -237,6 +238,25 @@ Spring Data REST expose aussi `/customers`. Trois clients sont créés au démar
 | `GET` | `/api/bankAccounts/{id}/operations` | Historique des opérations |
 
 Spring Data REST expose aussi `/bankAccounts`.
+
+Les lectures sont publiques. Les écritures (création, modification, suppression de compte, enregistrement d'une opération) sont réservées au rôle **ADVISOR** : sans jeton, la Gateway et EBank-Service répondent 401, et avec un jeton client 403.
+
+### Virements
+
+| Méthode | URL | Rôle | Description |
+|---|---|---|---|
+| `POST` | `/api/transfers` (en-tête `Idempotency-Key`) | CLIENT | Virement vers un de ses comptes ou vers un autre compte E-Bank |
+| `GET` | `/api/transfers/me` | CLIENT | Mes virements : émis, reçus, entre mes comptes |
+| `GET` | `/api/transfers/limits` | CLIENT | Plafonds et montant déjà viré aujourd'hui |
+| `GET` | `/api/transfers` | ADVISOR | Tous les virements |
+
+Sécurité des virements :
+
+- **Identité** : le client est retrouvé à partir de l'e-mail de son jeton Keycloak, jamais à partir de la requête. Le compte à débiter doit lui appartenir, sinon 403.
+- **Idempotence** : chaque virement porte une clé `Idempotency-Key`. Rejouer la même requête (double clic, nouvel envoi réseau) ne débite qu'une seule fois. La même clé avec un autre contenu est refusée (409).
+- **Atomicité et concurrence** : le débit et le crédit sont faits dans une seule transaction, avec un verrou pessimiste sur les deux comptes, pris toujours dans le même ordre.
+- **Contrôles** : compte destinataire existant et différent, même devise, montant positif à deux décimales, solde suffisant, plafond par virement et plafond journalier (`ebank.transfers.max-amount`, `ebank.transfers.daily-limit` dans `config-repo/ebank-service.properties`).
+- **Traçabilité** : chaque virement est enregistré avec sa référence `VIR-…`, les deux comptes, le montant, l'initiateur et la date. Ses deux opérations sont publiées sur Kafka, donc le tableau de bord et les relevés en tiennent compte.
 
 ### OpenFeign et Circuit Breaker
 
@@ -367,12 +387,14 @@ Interface en thème sombre ou clair (au choix de l'utilisateur), avec une option
   - **Vue d'ensemble** : solde total, entrées et sorties du mois, évolution du solde, comptes, derniers mouvements, synthèse des crédits, dernier relevé, statut Telegram, activité du mois ;
   - **Mes comptes** : solde, évolution du solde, mouvements filtrables (crédits, débits) avec le solde après chaque opération, relevés du compte ;
   - **Relevés** : consultation du relevé mensuel, **téléchargement en PDF** et impression ;
+  - **Virements** : compte à débiter, destinataire (un de ses comptes ou un autre compte E-Bank), montant, libellé, récapitulatif puis confirmation, plafonds et historique des virements émis et reçus ;
   - **Crédits** : nouvelle demande (montant, durée, récapitulatif, confirmation, référence) et « Mes demandes » avec le canal, le statut et le motif ;
   - **Telegram** : liaison du compte par code à usage unique.
 - **Espace conseiller** :
   - **Tableau de bord** : demandes en attente, acceptées, refusées, délai moyen de décision, répartition Web / Telegram, filtre par période de dépôt ; opérations bancaires en direct (SSE, sans recharger) et activité par minute ;
   - **Demandes de crédit** : demandes des deux canaux, filtres, acceptation ou refus avec motif ;
   - **Clients et comptes** : comptes et mouvements de chaque client, enregistrement d'une opération (crédit ou débit) ;
+  - **Virements** : liste de tous les virements, avec les comptes débités et crédités ;
   - **Relevés** : génération des relevés d'un mois écoulé, liste de tous les relevés, consultation et téléchargement.
 
 ## Lancement
@@ -464,7 +486,8 @@ Ces scénarios suivent la démonstration demandée. Ils utilisent tous le même 
    - un appel sans jeton : 401.
 8. **Extension « suivi via Telegram »** : « où en sont mes demandes ? ». Le bot liste les demandes d'Imane avec leur statut et le motif de la décision.
 9. **Temps réel** : dans **Clients et comptes**, le conseiller enregistre une opération sur un compte d'Imane. Le tableau « Opérations bancaires » du tableau de bord se met à jour sans recharger la page.
-10. **Relevés mensuels (Spring Batch)** :
+10. **Virements** : Imane ouvre **Virements**, vire 250 MAD de son compte courant vers son compte épargne, vérifie le récapitulatif et confirme. Les deux soldes et l'historique sont mis à jour. Dans Postman (dossier « 7. Virements »), rejouer la même requête ne débite pas une seconde fois, et un virement sans jeton est refusé (401).
+11. **Relevés mensuels (Spring Batch)** :
     - le conseiller ouvre **Relevés**, choisit le mois et clique **Générer** : un relevé par compte ayant au moins une opération ;
     - Imane ouvre **Relevés**, vérifie les montants (ouverture, crédits, débits, clôture) et clique **Télécharger (PDF)** ;
     - le conseiller relance la génération pour le même mois : le nombre de relevés ne change pas, aucun doublon n'est créé ;
@@ -472,8 +495,9 @@ Ces scénarios suivent la démonstration demandée. Ils utilisent tous le même 
 
 ## Tests
 
-- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (83 tests).
+- Tous les modules : `run-all-tests.cmd` à la racine (résultat dans `test-results.log`), ou `mvn test` depuis le POM racine (92 tests).
 - Les tests MCP (`CustomerMcpServerTests`, `EBankMcpServerTests`, `CreditMcpServerTests`) démarrent le service et l'interrogent avec un vrai client MCP.
+- Les tests de virement (`TransferTests`) vérifient l'atomicité, l'idempotence, le refus de débiter le compte d'un autre client, les plafonds et les contrôles d'accès.
 - Les tests de Statement-Service vérifient que seuls les comptes actifs du mois reçoivent un relevé, qu'une relance du job ne crée aucun doublon, et que le PDF n'est téléchargeable que par son propriétaire ou le conseiller.
 - Collection Postman : `postman/EBank-Microservices.postman_collection.json`.
 

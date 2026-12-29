@@ -106,3 +106,22 @@ export interface GenerationResult {
   status: string;
   statements: number;
 }
+
+export type TransferDirection = 'SENT' | 'RECEIVED' | 'INTERNAL';
+
+export interface Transfer {
+  reference: string;
+  sourceAccountId: string;
+  destinationAccountId: string;
+  amount: number;
+  currency: string;
+  description: string | null;
+  direction: TransferDirection;
+  createdAt: string;
+}
+
+export interface TransferLimits {
+  maxAmount: number;
+  dailyLimit: number;
+  sentToday: number;
+}

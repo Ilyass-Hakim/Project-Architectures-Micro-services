@@ -93,12 +93,14 @@ export class App implements OnInit {
         { path: '/advisor/dashboard', icon: 'home', label: 'Tableau de bord', exact: true },
         { path: '/advisor/requests', icon: 'loan', label: 'Demandes de crédit' },
         { path: '/advisor/clients', icon: 'users', label: 'Clients et comptes' },
+        { path: '/advisor/transfers', icon: 'transfer', label: 'Virements' },
         { path: '/advisor/statements', icon: 'file', label: 'Relevés' }
       ]
     : this.isClient
       ? [
           { path: '/client', icon: 'home', label: 'Vue d’ensemble', exact: true },
           { path: '/client/accounts', icon: 'wallet', label: 'Mes comptes' },
+          { path: '/client/transfers', icon: 'transfer', label: 'Virements' },
           { path: '/client/statements', icon: 'file', label: 'Relevés' },
           { path: '/client/credits', icon: 'loan', label: 'Crédits' },
           { path: '/client/telegram', icon: 'send', label: 'Telegram' }
